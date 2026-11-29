@@ -4,21 +4,23 @@ A single-file, client-side web app that models how long a portfolio will last un
 
 ## Live demo
 
-[https://https://josemera.github.io/savings-duration-calculator/](https://josemera.github.io/savings-duration-calculator/)
+[https://josemera.github.io/savings-duration-calculator/](https://josemera.github.io/savings-duration-calculator/)
 
 ---
 
 ## What it does
 
-You provide an invested/equity starting capital, an optional cash reserve, a monthly spending amount, and optional Social Security income. The calculator simulates your portfolio balance year by year for up to 30 years and tells you either when it runs out or what it grows to.
+You provide an invested/equity starting capital, an optional cash reserve, a monthly spending amount, and optional Social Security income. The calculator simulates your portfolio balance year by year for up to 40 years and tells you either when it runs out or what it grows to.
 
-Three return modes let you stress-test different scenarios:
+Four return modes let you stress-test different scenarios:
 
 ### Fixed rate
-Classic calculation using a single annual return rate (0–15%), applied monthly via compound growth. Good for a quick baseline.
+
+Classic calculation using a single annual return rate, applied monthly via compound growth. Good for a quick baseline.
 
 ### Historical sequence
-Uses 14 real annual returns from the historical portfolio's total-return column, starting in January 2012. The portfolio composition at the time the returns were recorded was:
+
+Uses 14 real annual returns from a mixed-allocation portfolio starting in January 2012. The portfolio composition at the time the returns were recorded was:
 
 | Ticker | Allocation | Description |
 |--------|-----------|-------------|
@@ -45,63 +47,117 @@ The 14 annual total returns are:
 | 6   | 2017 | +26.3% | | 13  | 2024 | +27.8% |
 | 7   | 2018 | −5.9%  | | 14  | 2025 | +28.9% |
 
-### Random Sequence
+### Historical reshuffle
+
 Takes the same 14 historical returns but draws them in a random order, refilling and reshuffling the pool every 14 years. Hit **Reshuffle ↺** to run a new scenario.
 
-This is **bootstrapped resampling**, not a traditional Monte Carlo simulation. A true Monte Carlo would draw returns from a probability distribution (e.g., a normal distribution with a given mean and standard deviation), potentially generating values never seen in history. This approach only ever uses returns that actually occurred — so the outcome range is bounded by real historical experience rather than theoretical tails.
+This is **bootstrapped resampling** — the outcome range is bounded by real historical experience rather than a theoretical distribution. Returns that never occurred historically cannot appear.
 
-Click **Run Analysis ▶** to run 500 shuffles at once and see the full distribution of outcomes (see [Random Sequence Distribution Analysis](#random-sequence-distribution-analysis) below).
+Click **Run Analysis ▶** to run 500 shuffles at once and see the full distribution of outcomes.
+
+### Monte Carlo
+
+Samples annual returns from a **normal distribution** using your expected return and volatility assumptions. Unlike Historical reshuffle, Monte Carlo can produce return sequences outside the bounds of the historical dataset — including scenarios that have never occurred but are statistically plausible given the parameters you set.
+
+Four presets are provided as starting points:
+
+| Preset | Expected return | Volatility | Notes |
+|--------|----------------|------------|-------|
+| Equity | 10% | 17% | Approximates a broad equity index |
+| Balanced | 8% | 12% | Mixed equity/bond allocation |
+| Aggressive | 19% | 21% | Approximates the 2012–2025 historical dataset |
+| Stress Test | 10% | 28% | Market-average returns with elevated volatility |
+
+#### Monte Carlo inputs
+
+| Input | Description |
+|-------|-------------|
+| Expected return (%/yr) | Long-run annual mean return the distribution is centered on |
+| Annual volatility (%) | Standard deviation of annual returns |
+| Mean reversion | How strongly each year's expected return is pulled back toward the mean after an outlier year. 0 = pure independent draws; 0.25 = nudge 25% back toward mean; 0.5 = snap halfway back each year |
+| Max annual loss (%) | Hard floor on any single sampled annual return. Default 35% prevents tail draws below −35% that have no precedent in diversified-portfolio history |
+| Max annual gain (%) | Hard ceiling on any single sampled annual return. Default 50% prevents outlier draws above the historical maximum |
+
+#### How mean reversion works
+
+Without mean reversion, each year is sampled independently, which allows unrealistically long streaks of consecutive losses because real markets tend to partially recover after bad years. With mean reversion coefficient *k*, the expected return for each year is adjusted by:
+
+```
+adjustedMean = mean + k × (mean − prevReturn)
+```
+
+After a large loss, `adjustedMean` is higher than the long-run mean — making recovery years more likely. The year is still sampled from a normal distribution using the adjusted mean, so there is still substantial variance.
+
+#### Distinguishing the two simulation approaches
+
+| | Historical reshuffle | Monte Carlo |
+|---|---|---|
+| Source of returns | Real historical years, reordered | Draws from a normal distribution |
+| Outcome range | Bounded by 14 historical values | Unbounded (subject to min/max caps) |
+| Question it answers | What if real history repeats in a different order? | What if returns follow a statistical model with these parameters? |
+| Tail behavior | Only what history recorded | Configurable — depends on volatility assumption |
 
 ---
 
-## Random Sequence Distribution Analysis
+## Distribution Analysis
 
-Available only in Random Sequence mode. Click **Run Analysis ▶** to run 500 independent shuffles against your current inputs and visualize the spread of outcomes.
+Available in both **Historical reshuffle** and **Monte Carlo** modes. Click **Run Analysis ▶** to run 500 simulations against your current inputs and visualize the spread of outcomes.
+
+All 500 runs always simulate to the maximum 40-year horizon. The displayed results — survival rates, depletion counts, table rows — are trimmed to whatever horizon you have selected. Changing the horizon after running analysis updates the display without re-running the simulations, so you can explore different planning windows against the same set of runs.
 
 ### Summary cards
 
 | Card | Description |
 |------|-------------|
-| Survived 30 yrs | Percentage of runs where the portfolio lasted the full 30 years. Green ≥ 80%, blue ≥ 50%, red below 50%. |
-| Median final bal | 50th-percentile ending balance across all 500 runs |
-| Earliest depletion | The earliest year any run depleted (worst case) |
-| Best outcome | Highest final balance among runs that survived |
+| Survived N yrs | Percentage of runs where the portfolio lasted the full selected horizon. Green ≥ 80%, blue ≥ 50%, red below 50%. Updates immediately when you change the horizon. |
+| Median final bal | 50th-percentile ending balance across all 500 runs at the selected horizon |
+| Earliest depletion | The earliest year any run depleted within the horizon (worst case) |
+| Best outcome | Highest final balance among surviving runs at the selected horizon |
 
 ### Fan chart
 
-The main balance chart switches from a single line to a **percentile band** showing the 10th, median, and 90th percentile balance at each year across all 500 runs. The shaded band between the dashed lines represents the middle 80% of outcomes.
+The main balance chart switches from a single line to a **percentile band** showing the 10th, median, and 90th percentile balance at each year across all 500 runs. The shaded band represents the middle range of outcomes. The 10th percentile line is red (worst decile), the 90th percentile line is green (best decile).
 
-### Scatter plot — two views
+### Scatter plot — three views
 
-**Outcome tab**
-- X-axis: final balance at year 30 (0 for depleted runs)
-- Y-axis: total interest earned over 30 years
-- Green dots = survived · Red dots = depleted
-- Clusters near the origin are depleted runs; runs that survive and compound heavily appear in the upper right
+**Histogram tab**
 
-**Timeline tab**
-- Runs sorted by final balance ascending (rank on X-axis)
-- Y-axis: year depleted (30 = survived)
-- Shows the "cliff" where runs transition from survived to depleted as returns get worse
-- Useful for seeing how many runs clustered near the depletion threshold
+A stacked bar chart binning all 500 runs by final balance at the selected horizon. Green bars = survived · Red bars = depleted within the horizon. Click any bar to load the run from that bin whose balance is closest to the bin midpoint.
 
-### Clicking a dot
+**Survival tab**
 
-Click any dot on the scatter plot to load that specific shuffle into the main chart, stat cards, and yearly breakdown table. A note at the bottom of the scatter identifies which run you're viewing and its outcome. Click **Reshuffle ↺** or **Run Analysis ▶** to return to the distribution view.
+A probability curve showing what percentage of runs are still solvent at each year from start through the selected horizon. Starts at 100% and falls as runs deplete. When a specific run is loaded, a gold triangle marker shows where on the curve that run ended.
 
-Changing any input while analysis is active automatically clears the analysis results.
+**Depletions tab**
+
+A scatter plot with one dot per run that depleted within the selected horizon. The X-axis is the year of depletion; dots are stacked vertically within each year to show how many runs depleted at the same time. Click any dot to load that run. Only runs that depleted within the currently selected horizon appear — runs that deplete after the horizon are counted as survivors.
+
+### Clicking a result
+
+Click any bar or dot in the scatter plot to load that specific run into the main balance chart, stat cards, and yearly breakdown table. The table title identifies which run you are viewing and its outcome. In the Depletions tab, the table title shows **◀ Yr X** / **Yr Y ▶** navigation buttons to step through depleted runs in order of depletion year. Click **Reshuffle ↺** / **Sample New Path ↺** or **Run Analysis ▶** to return to the distribution view.
+
+---
+
+## Spending Guardrails
+
+An optional toggle in the Adjustments section. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement.
+
+- If the current withdrawal rate falls below 80% of IWR, spending is **boosted by 10%** (you can afford to spend more)
+- If the current withdrawal rate exceeds 120% of IWR, spending is **cut by 10%** (the portfolio needs protection)
+
+Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
 
 ---
 
 ## Inflation Adjustment
 
-An optional toggle in the controls panel. When enabled, a slider sets the annual inflation rate (0–10%, default 3.0%).
+An optional toggle in the Adjustments section. When enabled, a slider sets the annual inflation rate (0–10%, default 3.0%).
 
 ### What it adjusts
 
 **Monthly spend** grows each year by the inflation rate. A $4,000/month baseline becomes ~$4,120 in year 1, ~$5,418 in year 10, and ~$9,700 in year 30 at 3% — reflecting the real cost of maintaining the same lifestyle.
 
-**Social Security income** also grows at the inflation rate, starting from year 0 in today's dollars. This matches how SS Cost of Living Adjustments (COLA) work by law: the benefit accrues real value from the day you enter it, even during the delay period before payments begin. A $2,000/month SS benefit entered today will be worth ~$2,312/month when it starts five years from now.
+**Social Security income** also grows at the inflation rate, starting from year 0 in today's dollars. This matches how SS Cost of Living Adjustments (COLA) work: the benefit accrues real value from the day you enter it, even during the delay period before payments begin. A $2,000/month SS benefit entered today will be worth ~$2,312/month when it starts five years from now.
 
 ### Why this doesn't double-count returns
 
@@ -111,9 +167,15 @@ The 14 historical returns used by this calculator are **nominal** — inflation 
 
 When inflation is active, two additional outputs appear:
 
-- **Real value at yr 30 stat card** — the nominal final balance deflated back to today's purchasing power. At 3% inflation over 30 years, a nominal $800k is worth roughly $330k in today's dollars (× 0.41).
-- **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars, shown alongside the nominal balance.
-- **Chart tooltip** — hovering over any year on the single-run balance chart shows both the nominal balance and its real value in today's dollars.
+- **Real value at yr N stat card** — the nominal final balance deflated back to today's purchasing power
+- **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars
+- **Chart tooltip** — hovering over any year on the single-run balance chart shows both the nominal balance and its real value in today's dollars
+
+---
+
+## Safe Spend Finder
+
+Available in Historical reshuffle and Monte Carlo modes. Enter a target survival probability (e.g. 90%) and click **Find ▶**. The calculator uses binary search over 500-run batches to find the highest monthly spend that meets the target, then verifies the result with a second 500-run pass. The result shows the safe spend amount and the verified survival rate.
 
 ---
 
@@ -123,23 +185,30 @@ When inflation is active, two additional outputs appear:
 |-------|-------------|
 | Starting capital | Your invested/equity sleeve value in dollars |
 | Cash reserve | Separate cash sleeve included in total portfolio balance |
-| Cash interest | Annual cash-sleeve interest rate, selectable from 0% to 8% |
+| Cash interest | Annual cash-sleeve interest rate (0–8%) |
 | Monthly spend | Your spending in today's dollars (grown by inflation if enabled) |
+| Planning horizon | 10, 15, 20, 25, 30, or 40 years |
 | Annual rate | Fixed return rate (Fixed rate mode only) |
 | SS payment | Monthly Social Security income in today's dollars |
-| SS starts in | How many months until SS payments begin (slider, 0–120) |
-| Inflation adjustment | Optional toggle to enable inflation. Slider sets annual rate (default 3.0%) |
+| SS starts in | How many months until SS payments begin (0–120 months) |
+| Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
+| Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift |
+| Expected return | Monte Carlo mode — annual mean return (%) |
+| Annual volatility | Monte Carlo mode — standard deviation of annual returns (%) |
+| Mean reversion | Monte Carlo mode — strength of pull back toward mean after outliers (0–0.5) |
+| Max annual loss | Monte Carlo mode — floor on any single year's sampled return (default 35%) |
+| Max annual gain | Monte Carlo mode — ceiling on any single year's sampled return (default 50%) |
 
 ---
 
 ## Output
 
-**Stat cards** — balance at year 30 (or depletion year), total interest earned across equity and cash sleeves, total portfolio gain/loss %, SS income received if applicable, and real value in today's dollars if inflation is enabled.
+**Stat cards** — balance at horizon (or depletion year), total interest earned across equity and cash sleeves, total portfolio gain/loss %, SS income received if applicable, and real value in today's dollars if inflation is enabled.
 
-**Chart** — 30-year balance trajectory. Line color indicates mode: green (fixed), blue (historical), purple (Random Sequence). In Random Sequence mode after running the distribution analysis, the chart shows a percentile fan (p10/median/p90) instead of a single line. When inflation is enabled, hovering over any point shows both the nominal balance and its real value in today's dollars.
+**Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering over any point on a single-run chart shows the nominal balance and (when inflation is enabled) its real value in today's dollars.
 
 **Yearly breakdown table** — year-by-year detail including:
-- Sequence year (historical and Random Sequence modes)
+- Sequence year (Historical sequence and Historical reshuffle modes)
 - Annual return applied
 - Interest earned
 - SS income received (inflation-adjusted when enabled)
@@ -147,8 +216,7 @@ When inflation is active, two additional outputs appear:
 - Net change
 - Ending balance
 - Real value in today's dollars (when inflation is enabled)
-
-**Sequence reference table** — visible in historical sequence mode, shows all 14 source returns with their original cumulative values for reference.
+- Guardrail events (highlighted rows when guardrails are enabled)
 
 ---
 
@@ -156,7 +224,7 @@ When inflation is active, two additional outputs appear:
 
 Each year's annual return is converted to a monthly compounding rate (`(1 + r)^(1/12) - 1`) and applied month by month to the invested/equity sleeve. The optional cash reserve compounds monthly at the selected cash interest rate. Portfolio withdrawals and SS income are processed each month against the current balances — so the timing of gains and losses within a year affects the result, rather than treating it as a year-end lump sum.
 
-Social Security income offsets spending each month first. Any remaining spending need is then covered by the cash reserve, then the invested/equity sleeve. In other words, the invested sleeve only sees withdrawals after SS and portfolio cash have been used. If SS and/or the cash reserve fully cover monthly expenses, the invested sleeve is not drawn down during those months.
+Social Security income offsets spending each month first. Any remaining spending need is then covered by the cash reserve, then the invested/equity sleeve. If SS and/or the cash reserve fully cover monthly expenses, the invested sleeve is not drawn down during those months.
 
 ---
 
@@ -173,5 +241,5 @@ Social Security income offsets spending each month first. Any remaining spending
 ## Tech
 
 - Vanilla HTML, CSS, JavaScript — no build step, no framework
-- [Chart.js 4.4.1](https://www.chartjs.org/) via CDN for the balance chart
+- [Chart.js 4.4.1](https://www.chartjs.org/) via CDN for all charts
 - Fully client-side — no data leaves the browser
