@@ -347,7 +347,8 @@
   .run-analysis-btn:hover { background: rgba(8, 82, 118, 0.98); color: #e0f2fe; }
 
   .results-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 220px)); gap: 8px; }
+  #mc-cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .card {
     background: rgba(10, 20, 33, 0.84);
     border-radius: 16px;
