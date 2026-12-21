@@ -118,9 +118,10 @@ Each January a GitHub Action ([update-history.yml](.github/workflows/update-hist
 
 - **Sources:** returns from [Damodaran's page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html), CPI-U from [FRED](https://fred.stlouisfed.org/series/CPIAUCNS).
 - **Checks:** it stops without changing anything if the source layout changes, past figures no longer match, or a new number is implausible or doesn't fit independent Federal Reserve data (S&P 500 price, Treasury yields, T-bill rates). Years already in the table are never edited.
+- **By hand:** the **Update data** button in Backtest mode opens the workflow on GitHub, where the repo owner can press *Run workflow*. It can't start the run by itself, because that needs a GitHub token and anything on a public page can be copied. The app shows when the newest year was added.
 - **Timing:** runs repeat from January 14 until the year is in. If it is still missing in mid-February, the run fails.
 - **Test it:** run the workflow by hand from the Actions tab with *rehearse* ticked, or `node scripts/update-history.mjs --rehearse`. This rebuilds the latest year from the live sources and changes nothing.
-- **Limitation:** GitHub switches off schedules in public repositories after 60 days without activity. If that happens, re-enable the workflow in the Actions tab and run it with *rehearse* unticked.
+- **Limitation:** GitHub switches off schedules in public repositories after 60 days without activity. If that happens, the **Update data** button in Backtest mode opens the workflow's page: press *Enable workflow* if it is shown, then *Run workflow*.
 
 The 14 ETF returns used by the Historical modes are not part of this update.
 
@@ -243,7 +244,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 
 **Stat cards** — balance at horizon (or depletion year), total interest earned across equity and cash sleeves, total portfolio gain/loss %, SS income received if applicable, and real value in today's dollars if inflation is enabled.
 
-**Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering over any point on a single-run chart shows the nominal balance and (when inflation is enabled) its real value in today's dollars.
+**Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering anywhere over the chart shows that point's year and balance, plus its real value in today's dollars when inflation is enabled. The year is the historical one in Backtest mode; the other modes count from the current year and name the historical year whose return was used.
 
 **Yearly breakdown table** — year-by-year detail including:
 - Sequence year (Historical sequence and Historical reshuffle modes)

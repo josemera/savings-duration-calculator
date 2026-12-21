@@ -3,6 +3,7 @@ name: Update backtest history
 # Adds the finished year to HISTORY in index.html and pushes it; GitHub Pages then redeploys.
 # December CPI comes out around January 13, so runs start on the 14th and repeat until the
 # year is in. Once it is, the remaining runs find nothing to do.
+# The app's "Update data" button opens this workflow's page, for a manual run.
 on:
   schedule:
     - cron: '0 15 14-31/3 1 *'  # Jan 14, 17, 20, 23, 26, 29
@@ -12,7 +13,7 @@ on:
       rehearse:
         description: Test only. Rebuild the latest year from the live sources, change nothing.
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write

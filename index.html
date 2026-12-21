@@ -442,6 +442,8 @@
   .bt-year.selected { outline: 2px solid #fbbf24; outline-offset: 1px; }
   .bt-year:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
   .mode-note a { color: #7dd3fc; }
+  .bt-data { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 14px; }
+  .bt-data a { text-decoration: none; }
   .link-btn { background: none; border: none; color: #60a5fa; cursor: pointer; font-size: 11px; padding: 0 4px; }
 
   .finder-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(148, 184, 226, 0.1); }
@@ -662,7 +664,12 @@
                 oninput="document.getElementById('btFeeVal').textContent=parseFloat(this.value).toFixed(2)+'%';onInputChange()" />
               <span class="range-val" id="btFeeVal">0.00%</span>
             </div>
-            <p class="mode-note">Stocks are the S&amp;P 500 with dividends, bonds are 10-year US Treasuries, rebalanced yearly. Cash reserve earns each year's 3-month T-bill rate. Taxes aren't included. Returns: <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" target="_blank" rel="noopener">Aswath Damodaran, NYU Stern</a>. Inflation: US CPI-U. <span id="bt-range"></span></p>
+            <p class="mode-note">Stocks are the S&amp;P 500 with dividends, bonds are 10-year US Treasuries, rebalanced yearly. Cash reserve earns each year's 3-month T-bill rate. Taxes aren't included. Returns: <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" target="_blank" rel="noopener">Aswath Damodaran, NYU Stern</a>. Inflation: US CPI-U.</p>
+            <div class="bt-data">
+              <div class="mode-note"><span id="bt-range"></span><br><span id="bt-updated"></span></div>
+              <a class="reshuffle-btn" href="https://github.com/josemera/savings-duration-calculator/actions/workflows/update-history.yml" target="_blank" rel="noopener"
+                title="Opens the updater on GitHub. The site owner can press Run workflow there. New figures come out once a year, in mid-January.">Update data ↗</a>
+            </div>
           </div>
           <div id="mc-inputs-panel" style="display:none;">
             <p class="mode-note" style="margin-bottom:12px;">Samples annual returns from a normal distribution. Start with a preset or adjust the parameters below.</p>
@@ -870,6 +877,7 @@ const ANNUAL_RETURNS = [11.9, 32.9, 16.4, 0.3, 19.0, 26.3, -5.9, 39.8, 30.9, 34.
 // Stocks = S&P 500 incl. dividends, bonds = 10-year Treasury, T-bills = 3-month average rate.
 // Returns: Aswath Damodaran, NYU Stern (histretSP). Inflation: CPI-U, December to December.
 // scripts/update-history.mjs adds each finished year between the two markers every January.
+const HISTORY_UPDATED = '2026-12-21'; // the day the newest year was added; set by the script
 const HISTORY = [
 // HISTORY-DATA-START
   [1928,43.81,0.84,3.08,-1.2], [1929,-8.3,4.2,3.16,0.6], [1930,-25.12,4.54,4.55,-6.4], [1931,-43.84,-2.56,2.31,-9.3],
@@ -998,6 +1006,19 @@ function fmtD(n)   { return '$' + Math.round(n).toLocaleString(); }
 // Backtest runs are identified by start year, simulated runs by number
 function runNoun()   { return mode === 'backtest' ? 'start years' : 'runs'; }
 function runName(i)  { return mode === 'backtest' ? `${mcRuns[i].startYear} start` : `Run #${i + 1}`; }
+
+// Hover title for the balance chart. Backtest years are historical; every other mode starts today.
+function yearTitle(y, row) {
+  if (mode === 'backtest') {
+    if (viewingRunIdx === null) return y === 0 ? 'Start of retirement' : `Year ${y} of retirement`;
+    const start = mcRuns[viewingRunIdx].startYear;
+    return y === 0 ? `Start of ${start}` : `${start + y - 1} · year ${y}`;
+  }
+  const calendar = new Date().getFullYear() + y;
+  if (y === 0) return `${calendar} · start`;
+  const source = row && row.seqYr ? ` · ${HISTORICAL_RETURN_YEARS[row.seqYr - 1]} returns` : '';
+  return `${calendar} · year ${y}${source}`;
+}
 
 // ─── Input / mode handlers ───────────────────────────────────────────────────
 
@@ -1299,12 +1320,10 @@ function calculate() {
 
   // Build labels
   const labels = ['Start'];
-  const tooltipLabels = ['Start'];
-  for (let y = 0; y < MAX_YEARS; y++) {
-    const r = yearRows[y];
-    const seqLabel = r && r.seqYr !== null ? ` [S${r.seqYr}]` : '';
-    labels.push(`Yr ${y+1}`);
-    tooltipLabels.push(`Yr ${y+1}${seqLabel}`);
+  const tooltipLabels = [yearTitle(0)];
+  for (let y = 1; y <= MAX_YEARS; y++) {
+    labels.push(`Yr ${y}`);
+    tooltipLabels.push(yearTitle(y, yearRows[y - 1]));
   }
 
   // Stat cards
@@ -1353,6 +1372,8 @@ function showHistoryRange() {
   const missing = now.getFullYear() - 1 > last && now.getMonth() >= 2; // March onward
   document.getElementById('bt-range').textContent =
     `Data covers ${HISTORY[0].year}–${last}.${missing ? ` ${last + 1} figures haven't been added yet.` : ''}`;
+  document.getElementById('bt-updated').textContent = 'Last updated ' +
+    new Date(HISTORY_UPDATED + 'T12:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function backtestInputs() {
@@ -1501,10 +1522,10 @@ function runBacktest() {
       (inp.ssAmount > 0 ? card('SS received', `$${fmt0(run.totalSS)}`) : '') +
       (inp.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '');
 
-    const labels = ['Start'], tooltipLabels = [`Start of ${run.startYear}`];
+    const labels = ['Start'], tooltipLabels = [yearTitle(0)];
     for (let y = 1; y <= MAX_YEARS; y++) {
       labels.push(`Yr ${y}`);
-      tooltipLabels.push(`Yr ${y} · end of ${run.startYear + y - 1}`);
+      tooltipLabels.push(yearTitle(y));
     }
     drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData);
   }
@@ -1664,12 +1685,10 @@ function loadRun(runIdx) {
     `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">· Run #${runIdx + 1} — ${runLabel}${navHtml} · Click ${resetHint} or Run Analysis ▶ to return</span>`;
 
   // Chart from stored balData — trimmed to current horizon
-  const labels = ['Start'], tooltipLabels = ['Start'];
-  for (let y = 0; y < MAX_YEARS; y++) {
-    const r = run.yearRows[y];
-    const seqLabel = r && r.seqYr !== null ? ` [S${r.seqYr}]` : '';
-    labels.push(`Yr ${y + 1}`);
-    tooltipLabels.push(`Yr ${y + 1}${seqLabel}`);
+  const labels = ['Start'], tooltipLabels = [yearTitle(0)];
+  for (let y = 1; y <= MAX_YEARS; y++) {
+    labels.push(`Yr ${y}`);
+    tooltipLabels.push(yearTitle(y, run.yearRows[y - 1]));
   }
   drawChart(labels, run.balData.slice(0, MAX_YEARS + 1), inflationRate, tooltipLabels);
 }
@@ -1698,22 +1717,23 @@ function drawFanChart() {
         {
           label: '10th %ile', data: p10Data,
           borderColor: 'rgba(248,113,113,0.75)', backgroundColor: 'rgba(148,184,226,0.09)',
-          fill: '+1', borderDash: [4,3], borderWidth: 1.5, pointRadius: 0, tension: 0.3
+          fill: '+1', borderDash: [4,3], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 5, tension: 0.3
         },
         {
           label: '90th %ile', data: p90Data,
           borderColor: 'rgba(74,222,128,0.75)', backgroundColor: 'transparent',
-          fill: false, borderDash: [6,3], borderWidth: 1.5, pointRadius: 0, tension: 0.3
+          fill: false, borderDash: [6,3], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 5, tension: 0.3
         },
         {
           label: 'Median', data: p50Data,
           borderColor: '#a78bfa', backgroundColor: 'transparent',
-          fill: false, borderWidth: 2.5, pointRadius: 2, tension: 0.3
+          fill: false, borderWidth: 2.5, pointRadius: 2, pointHoverRadius: 6, tension: 0.3
         }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false }, // anywhere over a year shows that year
       layout: {
         padding: { top: 6, right: 8, bottom: 10, left: 4 }
       },
@@ -1725,7 +1745,11 @@ function drawFanChart() {
         tooltip: {
           backgroundColor: '#111827', borderColor: '#374151', borderWidth: 1,
           titleColor: '#d1d5db', bodyColor: '#fff',
-          callbacks: { label: c => ` ${c.dataset.label}: $${c.parsed.y.toLocaleString()}` }
+          itemSort: (a, b) => b.parsed.y - a.parsed.y,
+          callbacks: {
+            title: items => items.length ? yearTitle(items[0].dataIndex) : '',
+            label: c => ` ${c.dataset.label}: $${c.parsed.y.toLocaleString()}`
+          }
         }
       },
       scales: {
@@ -2001,10 +2025,11 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
     type: 'line',
     data: {
       labels,
-      datasets: [{ label: 'Balance', data: balData, borderColor: color, backgroundColor: bg, fill: true, tension: 0.3, pointRadius: 2, borderWidth: 2 }]
+      datasets: [{ label: 'Balance', data: balData, borderColor: color, backgroundColor: bg, fill: true, tension: 0.3, pointRadius: 2, pointHoverRadius: 6, borderWidth: 2 }]
     },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false }, // anywhere over a year shows that year
       layout: {
         padding: { top: 6, right: 8, bottom: 10, left: 4 }
       },

@@ -205,7 +205,9 @@ async function main() {
     console.log(`Rehearsal passed: ${wantThrough} rebuilt from the live sources matches index.html exactly.`);
     return;
   }
-  writeFileSync(args.file, updated);
+  const stamp = /(const HISTORY_UPDATED = ')\d{4}-\d\d-\d\d(')/;
+  if (!stamp.test(updated)) stop('HISTORY_UPDATED is missing from index.html');
+  writeFileSync(args.file, updated.replace(stamp, `$1${today}$2`)); // shown as "Last updated" in the app
   console.log(`Updated HISTORY through ${rows.at(-1).year}.`);
 }
 
