@@ -177,10 +177,14 @@ Click any bar or dot in the scatter plot to load that specific run into the main
 
 ## Spending Guardrails
 
-An optional toggle in the Adjustments section. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement.
+An optional toggle in the Adjustments section. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement. Both rates count only what savings must cover after Social Security.
 
 - If the current withdrawal rate falls below 80% of IWR, spending is **boosted by 10%** (you can afford to spend more)
 - If the current withdrawal rate exceeds 120% of IWR, spending is **cut by 10%** (the portfolio needs protection)
+- Cuts stop at **70% of the plan** in today's dollars. Boosts have no upper limit
+- If Social Security covers all spending in the first year there is no starting rate to compare with, so spending stays on plan
+
+A plan that lasts with guardrails may only do so by spending less. Backtest, Historical reshuffle and Monte Carlo therefore also show how often it would have lasted **without cuts**, and Backtest shows the lowest spending reached.
 
 Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
 
@@ -231,7 +235,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 | SS payment | Monthly Social Security income in today's dollars |
 | SS starts in | How many months until SS payments begin (0–120 months) |
 | Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
-| Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift |
+| Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift, never below 70% of plan |
 | Expected return | Monte Carlo mode — annual mean return (%) |
 | Annual volatility | Monte Carlo mode — standard deviation of annual returns (%) |
 | Mean reversion | Monte Carlo mode — strength of pull back toward mean after outliers (0–0.5) |
