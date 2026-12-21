@@ -440,6 +440,8 @@
   .bt-year.failed { background: rgba(248, 113, 113, 0.24); color: #fecaca; border: 1px dashed #f87171; }
   .bt-year.failed:hover { background: rgba(248, 113, 113, 0.4); }
   .bt-year.selected { outline: 2px solid #fbbf24; outline-offset: 1px; }
+  /* Negative margins keep the chart header the same height with or without the button */
+  .bt-clear { padding: 6px 10px; margin: -9px 0; flex: 0 0 auto; }
   .bt-year:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
   .mode-note a { color: #7dd3fc; }
   .bt-data { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 14px; }
@@ -813,6 +815,8 @@
             <div>
               <div class="panel-title">Balance Trajectory<span id="chart-unit"></span></div>
             </div>
+            <button type="button" class="reshuffle-btn bt-clear" id="bt-clear" style="display:none;"
+              title="Go back to the median and percentiles of all start years" onclick="selectBacktestYear(null)"></button>
           </div>
           <canvas id="chart"></canvas>
         </section>
@@ -1194,6 +1198,7 @@ function setMode(m) {
   document.getElementById('analysis-actions').style.display  = isBacktest ? 'none' : '';
   document.getElementById('finder-section').classList.toggle('standalone', isBacktest);
   document.getElementById('bt-grid-wrap').style.display      = isBacktest ? '' : 'none';
+  document.getElementById('bt-clear').style.display          = 'none'; // runBacktest shows it once a year is picked
   document.getElementById('mc-cards-wrap').style.display     = isBacktest ? 'none' : '';
   document.getElementById('chart-unit').textContent          = isBacktest ? " (today's dollars)" : '';
   document.getElementById('mc-section-title').textContent    = isBacktest ? 'Every Start Year' : '500-Run Distribution';
@@ -1485,6 +1490,10 @@ function runBacktest() {
   viewingRunIdx = selected >= 0 ? selected : null;
   if (selected < 0) btYear = null; // a longer horizon can drop the selected year
 
+  const clearBtn = document.getElementById('bt-clear');
+  clearBtn.style.display = btYear === null ? 'none' : '';
+  clearBtn.textContent = `✕ Clear ${btYear}`;
+
   const mcEl = document.getElementById('mc-analysis');
   mcEl.style.display = '';
   mcEl.classList.remove('run-view');
@@ -1492,13 +1501,13 @@ function runBacktest() {
 
   const first = mcRuns[0].startYear, last = mcRuns[mcRuns.length - 1].startYear;
   document.getElementById('bt-grid-note').textContent =
-    `Each box is a ${MAX_YEARS}-year retirement starting that year. Green lasted, dashed red ran out. Pick one to see it. Later start years don't have ${MAX_YEARS} years of data yet.`;
+    `Each box is a ${MAX_YEARS}-year retirement starting that year. Green lasted, dashed red ran out. Pick one to see it, and pick it again to go back to all of them. Later start years don't have ${MAX_YEARS} years of data yet.`;
   document.getElementById('mc-section-title').textContent = `${mcRuns.length} Start Years, ${first}–${last}`;
   document.getElementById('bt-grid').innerHTML = mcRuns.map((r, i) => {
     const outcome = r.depleted ? `ran out in year ${r.depletedYear}` : `lasted, ${fmtD(r.finalBal)} left in today's dollars`;
     return `<button type="button" class="bt-year${r.depleted ? ' failed' : ''}${i === viewingRunIdx ? ' selected' : ''}"
       aria-pressed="${i === viewingRunIdx}" aria-label="${r.startYear}: ${outcome}" title="${r.startYear}: ${outcome}"
-      onclick="selectBacktestYear(${r.startYear})">${r.startYear}</button>`;
+      onclick="selectBacktestYear(${i === viewingRunIdx ? null : r.startYear})">${r.startYear}</button>`;
   }).join('');
 
   const card = (label, value, cls = '', sub = '') =>

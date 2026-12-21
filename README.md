@@ -105,6 +105,7 @@ You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending an
 
 - **Start-year grid** — one box per retirement. Pick one to load its chart, cards and yearly table.
 - **Only full histories count** — a start year is included only if the whole horizon has data. With data through 2025, that is 69 start years for 30 years (1928–1996) and 59 for 40 years.
+- **One year or all of them** — pick a start year to see that retirement on its own. Pick it again, or press **✕ Clear** on the chart, to go back to the median and percentiles of all start years.
 - **Today's dollars** — balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. The yearly table shows both nominal and real balances.
 - **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut.
 
