@@ -430,7 +430,22 @@
     border-top: 1px solid rgba(56, 189, 248, 0.12); background: rgba(5, 12, 23, 0.9);
   }
 
+  .bt-grid-wrap { padding: 14px 18px 0; }
+  .bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; margin-top: 10px; }
+  .bt-year {
+    padding: 6px 0; font-size: 11px; font-weight: 700; cursor: pointer; border-radius: 6px;
+    background: rgba(74, 222, 128, 0.14); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.28);
+  }
+  .bt-year:hover { background: rgba(74, 222, 128, 0.28); }
+  .bt-year.failed { background: rgba(248, 113, 113, 0.24); color: #fecaca; border: 1px dashed #f87171; }
+  .bt-year.failed:hover { background: rgba(248, 113, 113, 0.4); }
+  .bt-year.selected { outline: 2px solid #fbbf24; outline-offset: 1px; }
+  .bt-year:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+  .mode-note a { color: #7dd3fc; }
+  .link-btn { background: none; border: none; color: #60a5fa; cursor: pointer; font-size: 11px; padding: 0 4px; }
+
   .finder-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(148, 184, 226, 0.1); }
+  .finder-section.standalone { margin-top: 0; padding-top: 0; border-top: none; }
   .finder-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .finder-label { color: #b7c8da; font-size: 12px; white-space: nowrap; }
   .analysis-actions {
@@ -550,7 +565,7 @@
       <section class="hero" data-panel="hero">
         <div class="hero-topline">
           <div class="eyebrow">Retirement Portfolio Planner</div>
-          <button class="hero-help" type="button" aria-label="About this calculator" data-tooltip="Model how long your savings last with fixed returns, historical sequencing, randomized reshuffles, or Monte Carlo simulation with a custom return distribution.">?</button>
+          <button class="hero-help" type="button" aria-label="About this calculator" data-tooltip="Model how long your savings last with fixed returns, historical sequencing, randomized reshuffles, Monte Carlo simulation with a custom return distribution, or a backtest of every retirement start year since 1928.">?</button>
         </div>
         <h1>Savings Duration Calculator</h1>
       </section>
@@ -565,7 +580,7 @@
             <div>
               <div class="section-title">Scenario</div>
             </div>
-            <button class="section-help" type="button" aria-label="Scenario help" data-tooltip="Return mode: Fixed uses one annual rate; Historical plays the 14-year sequence in order; Reshuffle randomizes those same 14 returns; Monte Carlo samples from a normal distribution you specify. Horizon sets how many years the simulation runs.">?</button>
+            <button class="section-help" type="button" aria-label="Scenario help" data-tooltip="Return mode: Fixed uses one annual rate; Historical plays the 14-year sequence in order; Reshuffle randomizes those same 14 returns; Monte Carlo samples from a normal distribution you specify; Backtest retires you in every year since 1928 using actual US returns and inflation. Horizon sets how many years the simulation runs.">?</button>
           </div>
           <div class="mode-row">
             <span class="mode-label">Return mode</span>
@@ -575,6 +590,7 @@
               <button class="toggle-btn" id="btn-rand"  onclick="setMode('rand')">Reshuffle</button>
               <button class="toggle-btn" id="btn-mc"    onclick="setMode('mc')">Monte Carlo</button>
             </div>
+            <button class="toggle-btn" id="btn-backtest" style="border-radius:10px;" onclick="setMode('backtest')">Backtest — every start year since 1928</button>
           </div>
           <div class="mode-row">
             <span class="mode-label">Horizon</span>
@@ -604,7 +620,7 @@
             <label>Cash reserve ($)</label>
             <input type="number" id="cash-reserve" value="0" oninput="onInputChange()" />
           </div>
-          <div class="control-row">
+          <div class="control-row" id="cash-rate-row">
             <label>Cash interest (%)</label>
             <select id="cash-rate" class="finder-select" onchange="onInputChange()">
               <option value="0" selected>0%</option>
@@ -632,6 +648,21 @@
           </div>
           <div id="seq-panel" style="display:none;">
             <p class="mode-note">Uses 14 historical annual returns in order, cycling after year 14.</p>
+          </div>
+          <div id="backtest-panel" style="display:none;">
+            <div class="control-row">
+              <label for="bt-stocks">Stocks / bonds (%)</label>
+              <input type="range" min="0" max="100" step="5" value="60" id="bt-stocks"
+                oninput="document.getElementById('btStocksVal').textContent=this.value+' / '+(100-this.value);onInputChange()" />
+              <span class="range-val" id="btStocksVal">60 / 40</span>
+            </div>
+            <div class="control-row">
+              <label for="bt-fee">Yearly fees (%)</label>
+              <input type="range" min="0" max="2" step="0.05" value="0" id="bt-fee"
+                oninput="document.getElementById('btFeeVal').textContent=parseFloat(this.value).toFixed(2)+'%';onInputChange()" />
+              <span class="range-val" id="btFeeVal">0.00%</span>
+            </div>
+            <p class="mode-note">Stocks are the S&amp;P 500 with dividends, bonds are 10-year US Treasuries, rebalanced yearly. Cash reserve earns each year's 3-month T-bill rate. Taxes aren't included. Returns: <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" target="_blank" rel="noopener">Aswath Damodaran, NYU Stern</a>. Inflation: US CPI-U.</p>
           </div>
           <div id="mc-inputs-panel" style="display:none;">
             <p class="mode-note" style="margin-bottom:12px;">Samples annual returns from a normal distribution. Start with a preset or adjust the parameters below.</p>
@@ -704,7 +735,8 @@
             </div>
             <button class="section-help" type="button" aria-label="Adjustments help" data-tooltip="Inflation adjustment increases spending and Social Security each year using the selected annual inflation rate. Spending guardrails cut spending 10% above 120% of the initial withdrawal rate and boost it 10% below 80%.">?</button>
           </div>
-          <div class="control-row" style="margin-bottom:0;">
+          <p class="mode-note" id="bt-inflation-note" style="display:none;">Spending and Social Security follow the actual US inflation of each year.</p>
+          <div class="control-row" id="inflation-row" style="margin-bottom:0;">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;min-width:100%;">
               <input type="checkbox" id="inflation-toggle" onchange="onInflationToggle()"
                 style="width:15px;height:15px;cursor:pointer;accent-color:#38bdf8;" />
@@ -738,16 +770,17 @@
             </div>
             <button class="section-help" id="analysis-help-btn" type="button" aria-label="Analysis help" data-tooltip="Run Analysis performs 500 independent reshuffles of the same 14 historical returns and visualizes the distribution of outcomes. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.">?</button>
           </div>
-          <div class="analysis-actions" style="margin-bottom:0;">
+          <div class="analysis-actions" id="analysis-actions" style="margin-bottom:0;">
             <div class="analysis-action-row">
               <button class="reshuffle-btn" id="reshuffle-btn" onclick="reshuffle()">Reshuffle ↺</button>
               <button class="run-analysis-btn" onclick="runMonteCarloAnalysis()">Run Analysis ▶</button>
             </div>
           </div>
-          <div class="finder-section">
+          <div class="finder-section" id="finder-section">
             <div class="finder-row">
               <span class="finder-label">What can I safely spend?</span>
               <select id="finder-target" class="finder-select">
+                <option value="100" id="finder-all" hidden disabled>Every start year</option>
                 <option value="99">99% survival</option>
                 <option value="95">95% survival</option>
                 <option value="90" selected>90% survival</option>
@@ -771,7 +804,7 @@
         <section class="chart-wrap" data-panel="chart">
           <div class="panel-head">
             <div>
-              <div class="panel-title">Balance Trajectory</div>
+              <div class="panel-title">Balance Trajectory<span id="chart-unit"></span></div>
             </div>
           </div>
           <canvas id="chart"></canvas>
@@ -779,14 +812,18 @@
 
         <div class="mc-section" id="mc-analysis" style="display:none;">
           <div class="mc-section-header">
-            <span class="mc-section-title">500-Run Distribution</span>
+            <span class="mc-section-title" id="mc-section-title">500-Run Distribution</span>
             <div class="toggle-group">
               <button class="toggle-btn active" id="scatter-tab-outcome"    onclick="switchScatterTab('histogram')">Histogram</button>
               <button class="toggle-btn"        id="scatter-tab-timeline"   onclick="switchScatterTab('survival')">Survival</button>
               <button class="toggle-btn"        id="scatter-tab-depletions" onclick="switchScatterTab('depletions')">Depletions</button>
             </div>
           </div>
-          <div class="mc-cards-wrap">
+          <div class="bt-grid-wrap" id="bt-grid-wrap" style="display:none;">
+            <div class="mode-note" id="bt-grid-note"></div>
+            <div class="bt-grid" id="bt-grid"></div>
+          </div>
+          <div class="mc-cards-wrap" id="mc-cards-wrap">
             <div class="cards" id="mc-cards" style="margin-bottom:0;"></div>
           </div>
           <div class="mc-scatter-wrap">
@@ -805,6 +842,7 @@
                   <th style="text-align:left;">Year</th>
                   <th id="th-seq">Seq yr</th>
                   <th>Return</th>
+                  <th id="th-infl" style="display:none;">Inflation</th>
                   <th>Interest</th>
                   <th id="th-ss" style="display:none;">SS income</th>
                   <th>Withdrawals</th>
@@ -828,6 +866,39 @@
 const HISTORICAL_RETURN_YEARS = [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
 const ANNUAL_RETURNS = [11.9, 32.9, 16.4, 0.3, 19.0, 26.3, -5.9, 39.8, 30.9, 34.2, -21.0, 36.1, 27.8, 28.9].map(r => r / 100);
 
+// US history for Backtest mode, in percent: [year, stocks, bonds, T-bills, inflation]
+// Stocks = S&P 500 incl. dividends, bonds = 10-year Treasury, T-bills = 3-month average rate.
+// Returns: Aswath Damodaran, NYU Stern (histretSP). Inflation: CPI-U, December to December.
+// To add a year, append a row; start years and horizons adjust by themselves.
+const HISTORY = [
+  [1928,43.81,0.84,3.08,-1.2], [1929,-8.3,4.2,3.16,0.6], [1930,-25.12,4.54,4.55,-6.4], [1931,-43.84,-2.56,2.31,-9.3],
+  [1932,-8.64,8.79,1.07,-10.3], [1933,49.98,1.86,0.96,0.8], [1934,-1.19,7.96,0.28,1.5], [1935,46.74,4.47,0.17,3],
+  [1936,31.94,5.02,0.17,1.4], [1937,-35.34,1.38,0.28,2.9], [1938,29.28,4.21,0.07,-2.8], [1939,-1.1,4.41,0.05,0],
+  [1940,-10.67,5.4,0.04,0.7], [1941,-12.77,-2.02,0.13,9.9], [1942,19.17,2.29,0.34,9], [1943,25.06,2.49,0.38,3],
+  [1944,19.03,2.58,0.38,2.3], [1945,35.82,3.8,0.38,2.2], [1946,-8.43,3.13,0.38,18.1], [1947,5.2,0.92,0.6,8.8],
+  [1948,5.7,1.95,1.05,3], [1949,18.3,4.66,1.12,-2.1], [1950,30.81,0.43,1.2,5.9], [1951,23.68,-0.3,1.52,6],
+  [1952,18.15,2.27,1.72,0.8], [1953,-1.21,4.14,1.89,0.7], [1954,52.56,3.29,0.94,-0.7], [1955,32.6,-1.34,1.72,0.4],
+  [1956,7.44,-2.26,2.62,3], [1957,-10.46,6.8,3.22,2.9], [1958,43.72,-2.1,1.77,1.8], [1959,12.06,-2.65,3.39,1.7],
+  [1960,0.34,11.64,2.87,1.4], [1961,26.64,2.06,2.35,0.7], [1962,-8.81,5.69,2.77,1.3], [1963,22.61,1.68,3.16,1.6],
+  [1964,16.42,3.73,3.55,1], [1965,12.4,0.72,3.95,1.9], [1966,-9.97,2.91,4.86,3.5], [1967,23.8,-1.58,4.29,3],
+  [1968,10.81,3.27,5.34,4.7], [1969,-8.24,-5.01,6.67,6.2], [1970,3.56,16.75,6.39,5.6], [1971,14.22,9.79,4.33,3.3],
+  [1972,18.76,2.82,4.06,3.4], [1973,-14.31,3.66,7.04,8.7], [1974,-25.9,1.99,7.85,12.3], [1975,37,3.61,5.79,6.9],
+  [1976,23.83,15.98,4.98,4.9], [1977,-6.98,1.29,5.26,6.7], [1978,6.51,-0.78,7.18,9], [1979,18.52,0.67,10.05,13.3],
+  [1980,31.74,-2.99,11.39,12.5], [1981,-4.7,8.2,14.04,8.9], [1982,20.42,32.81,11.09,3.8], [1983,22.34,3.2,8.95,3.8],
+  [1984,6.15,13.73,9.92,3.9], [1985,31.24,25.71,7.72,3.8], [1986,18.49,24.28,6.15,1.1], [1987,5.81,-4.96,5.96,4.4],
+  [1988,16.54,8.22,6.89,4.4], [1989,31.48,17.69,8.39,4.6], [1990,-3.06,6.24,7.75,6.1], [1991,30.23,15,5.54,3.1],
+  [1992,7.49,9.36,3.51,2.9], [1993,9.97,14.21,3.07,2.7], [1994,1.33,-8.04,4.37,2.7], [1995,37.2,23.48,5.66,2.5],
+  [1996,22.68,1.43,5.15,3.3], [1997,33.1,9.94,5.2,1.7], [1998,28.34,14.92,4.91,1.6], [1999,20.89,-8.25,4.78,2.7],
+  [2000,-9.03,16.66,6,3.4], [2001,-11.85,5.57,3.48,1.6], [2002,-21.97,15.12,1.64,2.4], [2003,28.36,0.38,1.03,1.9],
+  [2004,10.74,4.49,1.4,3.3], [2005,4.83,2.87,3.22,3.4], [2006,15.61,1.96,4.85,2.5], [2007,5.48,10.21,4.48,4.1],
+  [2008,-36.55,20.1,1.4,0.1], [2009,25.94,-11.12,0.15,2.7], [2010,14.82,8.46,0.14,1.5], [2011,2.1,16.04,0.05,3],
+  [2012,15.89,2.97,0.09,1.7], [2013,32.15,-9.1,0.06,1.5], [2014,13.52,10.75,0.03,0.8], [2015,1.38,1.28,0.05,0.7],
+  [2016,11.77,0.69,0.32,2.1], [2017,21.61,2.8,0.95,2.1], [2018,-4.23,-0.02,1.97,1.9], [2019,31.21,9.64,2.11,2.3],
+  [2020,18.02,11.33,0.36,1.4], [2021,28.47,-4.42,0.04,7], [2022,-18.04,-17.83,2.09,6.5], [2023,26.06,3.88,5.28,3.4],
+  [2024,24.88,-1.64,5.18,2.9], [2025,17.78,7.8,4.21,2.7]
+].map(([year, stocks, bonds, bills, infl]) =>
+  ({ year, stocks: stocks / 100, bonds: bonds / 100, bills: bills / 100, infl: infl / 100 }));
+
 let MAX_YEARS = 30;
 const FULL_YEARS = 40; // MC always simulates to full horizon; display trims to MAX_YEARS
 let mode = 'fixed';
@@ -840,6 +911,7 @@ let mcRuns = [];
 let mcAnalysisActive = false;
 let activeScatterTab = 'histogram';
 let viewingRunIdx = null;
+let btYear = null; // start year being inspected in Backtest mode; null = overview
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 
@@ -921,6 +993,10 @@ function fmt0(n)   { return Math.round(n).toLocaleString(); }
 function fmtPct(n) { return (n >= 0 ? '+' : '') + n.toFixed(1) + '%'; }
 function fmtD(n)   { return '$' + Math.round(n).toLocaleString(); }
 
+// Backtest runs are identified by start year, simulated runs by number
+function runNoun()   { return mode === 'backtest' ? 'start years' : 'runs'; }
+function runName(i)  { return mode === 'backtest' ? `${mcRuns[i].startYear} start` : `Run #${i + 1}`; }
+
 // ─── Input / mode handlers ───────────────────────────────────────────────────
 
 function onInputChange() {
@@ -947,6 +1023,7 @@ function reshuffle() {
 }
 
 function findSafeWithdrawal() {
+  if (mode === 'backtest') { findBacktestSpend(); return; }
   const capital      = parseFloat(document.getElementById('capital').value)    || 0;
   const cashReserve  = parseFloat(document.getElementById('cash-reserve').value) || 0;
   const cashRate     = parseFloat(document.getElementById('cash-rate').value) / 100;
@@ -1015,7 +1092,7 @@ function findSafeWithdrawal() {
   }, 20);
 }
 
-function displayFinderResult(spend, survived, total) {
+function displayFinderResult(spend, survived, total, unit = 'runs', note = '') {
   const pct = (survived / total * 100).toFixed(1);
   document.getElementById('finder-result').innerHTML = `
     <div class="finder-card">
@@ -1025,8 +1102,9 @@ function displayFinderResult(spend, survived, total) {
       </div>
       <div>
         <div class="card-label">Survival rate</div>
-        <div class="card-value">${pct}% <span style="font-size:11px;font-weight:400;color:#6b7280;">(${survived}/${total} runs)</span></div>
+        <div class="card-value">${pct}% <span style="font-size:11px;font-weight:400;color:#6b7280;">(${survived}/${total} ${unit})</span></div>
       </div>
+      ${note ? `<div class="mode-note" style="flex-basis:100%;">${note}</div>` : ''}
       <button class="apply-btn" onclick="applyFinderResult(${spend})">Apply to inputs</button>
     </div>`;
 }
@@ -1051,6 +1129,7 @@ function setHorizon(n) {
   [10, 15, 20, 25, 30, 40].forEach(y =>
     document.getElementById('btn-h' + y).classList.toggle('active', y === n)
   );
+  if (mode === 'backtest') { resetAnalysis(); calculate(); return; }
   if (mcRuns.length > 0) {
     renderMCCards();
     if (viewingRunIdx !== null) {
@@ -1067,11 +1146,33 @@ function setHorizon(n) {
 
 function setMode(m) {
   mode = m;
-  ['fixed','seq','rand','mc'].forEach(id => document.getElementById('btn-'+id).classList.toggle('active', m === id));
+  const isBacktest = m === 'backtest';
+  ['fixed','seq','rand','mc','backtest'].forEach(id => document.getElementById('btn-'+id).classList.toggle('active', m === id));
   document.getElementById('fixed-panel').style.display      = m === 'fixed' ? '' : 'none';
   document.getElementById('seq-panel').style.display        = m === 'seq'   ? '' : 'none';
   document.getElementById('mc-inputs-panel').style.display  = m === 'mc'    ? '' : 'none';
-  document.getElementById('rand-panel').style.display       = (m === 'rand' || m === 'mc') ? '' : 'none';
+  document.getElementById('backtest-panel').style.display   = isBacktest ? '' : 'none';
+  document.getElementById('rand-panel').style.display       = (m === 'rand' || m === 'mc' || isBacktest) ? '' : 'none';
+  // Backtest takes inflation and cash rates from history, so the manual controls step aside
+  document.getElementById('cash-rate-row').style.display     = isBacktest ? 'none' : '';
+  document.getElementById('inflation-row').style.display     = isBacktest ? 'none' : '';
+  document.getElementById('inflation-panel').style.display   = !isBacktest && document.getElementById('inflation-toggle').checked ? '' : 'none';
+  document.getElementById('bt-inflation-note').style.display = isBacktest ? '' : 'none';
+  document.getElementById('analysis-actions').style.display  = isBacktest ? 'none' : '';
+  document.getElementById('finder-section').classList.toggle('standalone', isBacktest);
+  document.getElementById('bt-grid-wrap').style.display      = isBacktest ? '' : 'none';
+  document.getElementById('mc-cards-wrap').style.display     = isBacktest ? 'none' : '';
+  document.getElementById('chart-unit').textContent          = isBacktest ? " (today's dollars)" : '';
+  document.getElementById('mc-section-title').textContent    = isBacktest ? 'Every Start Year' : '500-Run Distribution';
+  const finderAll = document.getElementById('finder-all'), finderTarget = document.getElementById('finder-target');
+  finderAll.hidden = finderAll.disabled = !isBacktest;
+  if (isBacktest) finderTarget.value = '100';
+  else if (finderTarget.value === '100' || !finderTarget.value) finderTarget.value = '90';
+  if (isBacktest) {
+    document.getElementById('analysis-section-title').textContent = 'Safe Spending';
+    document.getElementById('analysis-help-btn').setAttribute('data-tooltip',
+      'Finds the highest monthly spend that would have lasted your full horizon in the share of historical start years you choose. This is a record of what happened, not a probability: start years overlap heavily.');
+  }
   document.getElementById('th-seq').style.display           = (m === 'seq' || m === 'rand') ? '' : 'none';
   if (m === 'rand' || m === 'mc') {
     document.getElementById('analysis-section-title').textContent = m === 'mc' ? 'Monte Carlo' : 'Historical Reshuffle';
@@ -1082,6 +1183,7 @@ function setMode(m) {
         : 'Run Analysis performs 500 independent reshuffles of the same 14 historical returns and visualizes the distribution of outcomes. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.'
     );
   }
+  btYear = null;
   resetAnalysis();
   shuffledSequence = [];
   if (m === 'rand' || m === 'mc') reshuffle();
@@ -1100,12 +1202,14 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
   let depletedYear = null;
   const IWR = guardrailsOn ? (monthly * 12) / Math.max(1, initialTotal) : null;
   let guardrailSpend = guardrailsOn ? monthly : null;
-  const cashMonthlyRate = Math.pow(1 + cashRate, 1/12) - 1;
+  let priceIndex = 1;      // cumulative inflation since the start of the run
+  let prevInflation = 0;
 
   for (let y = 0; y < years; y++) {
     if (balance <= 0 && cashBalance <= 0) { depleted = true; depletedYear = y; break; }
 
     let annualReturn, seqYr;
+    let yearInflation = inflationRate, yearCashRate = cashRate;
     if (mode === 'fixed') {
       annualReturn = fixedRate; seqYr = null;
     } else if (mode === 'seq') {
@@ -1114,11 +1218,13 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
     } else {
       const entry = seq[y] || { r: ANNUAL_RETURNS[0], origIdx: 1 };
       annualReturn = entry.r; seqYr = entry.origIdx;
+      if (entry.infl !== undefined) { yearInflation = entry.infl; yearCashRate = entry.cash; }
     }
 
     const monthlyRate   = Math.pow(1 + annualReturn, 1/12) - 1;
-    const inflFactor    = Math.pow(1 + inflationRate, y);
-    if (guardrailsOn && y > 0) guardrailSpend *= (1 + inflationRate);
+    const cashMonthlyRate = Math.pow(1 + yearCashRate, 1/12) - 1;
+    const inflFactor    = priceIndex;
+    if (guardrailsOn) guardrailSpend *= (1 + prevInflation);
     let guardrailEvent = null;
     const totalBalanceBeforeWithdrawals = balance + cashBalance;
     if (guardrailsOn && totalBalanceBeforeWithdrawals > 0) {
@@ -1149,9 +1255,14 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
 
     const totalBalance = balance + cashBalance;
     const netChange = totalBalance - startBalance;
+    priceIndex *= 1 + yearInflation;
+    prevInflation = yearInflation;
     yearRows.push({ year: y+1, seqYr, annualReturn, yearInterest, yearSS, yearWithdraw, netChange, balance: totalBalance,
-      monthlySpend: guardrailsOn ? guardrailSpend : null, guardrailEvent });
+      monthlySpend: guardrailsOn ? guardrailSpend : null, guardrailEvent,
+      inflation: yearInflation, deflator: priceIndex, planShare: adjustedSpend / (monthly * inflFactor) });
     balData.push(Math.round(totalBalance));
+    // Checked here as well so that running out in the final year counts as depleted
+    if (balance <= 0 && cashBalance <= 0) { depleted = true; depletedYear = y + 1; break; }
   }
 
   while (balData.length < years + 1) balData.push(0);
@@ -1166,6 +1277,7 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
 // ─── Single-run calculate ────────────────────────────────────────────────────
 
 function calculate() {
+  if (mode === 'backtest') { runBacktest(); return; }
   const capital       = parseFloat(document.getElementById('capital').value)   || 0;
   const cashReserve   = parseFloat(document.getElementById('cash-reserve').value) || 0;
   const cashRate      = parseFloat(document.getElementById('cash-rate').value) / 100;
@@ -1230,6 +1342,176 @@ function calculate() {
   }
 }
 
+// ─── Backtest ────────────────────────────────────────────────────────────────
+
+function backtestInputs() {
+  const num = id => parseFloat(document.getElementById(id).value) || 0;
+  return {
+    capital: num('capital'), cashReserve: num('cash-reserve'), monthly: num('monthly'),
+    ssAmount: num('ss-amount'), ssDelay: num('ss-delay'),
+    stocks: num('bt-stocks') / 100, fee: num('bt-fee') / 100,
+    guardrailsOn: document.getElementById('guardrails-toggle').checked,
+  };
+}
+
+// One run for every start year that has a full horizon of data behind it
+function backtestRuns(inp, monthly) {
+  const runs = [];
+  for (let s = 0; s + MAX_YEARS <= HISTORY.length; s++) {
+    const seq = HISTORY.slice(s, s + MAX_YEARS).map(h => ({
+      r: (1 + inp.stocks * h.stocks + (1 - inp.stocks) * h.bonds) * (1 - inp.fee) - 1,
+      origIdx: h.year, infl: h.infl, cash: h.bills,
+    }));
+    const run = simulateSequence(inp.capital, monthly, inp.ssAmount, inp.ssDelay, seq, null, 0, inp.guardrailsOn, inp.cashReserve, 0);
+    // Compare start years in today's dollars; $1 in 1996 is not $1 in 1966
+    const nominalData = run.balData;
+    const balData = nominalData.map((b, i) => i === 0 || !run.yearRows[i - 1] ? b : Math.round(b / run.yearRows[i - 1].deflator));
+    runs.push({ ...run, seq, startYear: HISTORY[s].year, nominalData, balData, finalBal: balData[MAX_YEARS] });
+  }
+  return runs;
+}
+
+// Highest whole-dollar monthly spend that lasts in at least `target` of start years
+function backtestSafeSpend(inp, target) {
+  const lasts = spend => {
+    const runs = backtestRuns(inp, spend);
+    return runs.filter(r => !r.depleted).length >= target * runs.length - 1e-9;
+  };
+  let lo = 0, hi = Math.ceil(inp.ssAmount + inp.capital + inp.cashReserve);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (lasts(mid)) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
+// Guardrails keep a plan alive by cutting spending; report how deep the cuts went
+function lowestSpending(runs) {
+  let low = { share: Infinity, year: null };
+  runs.forEach(r => r.yearRows.forEach(row => { if (row.planShare < low.share) low = { share: row.planShare, year: r.startYear }; }));
+  return low;
+}
+
+function findBacktestSpend() {
+  const inp = backtestInputs();
+  if (inp.capital + inp.cashReserve <= 0) return;
+  const target = parseFloat(document.getElementById('finder-target').value) / 100;
+  const spend = backtestSafeSpend(inp, target);
+  const resultEl = document.getElementById('finder-result');
+  resultEl.style.display = '';
+  if (spend < 1) {
+    resultEl.innerHTML = '<span style="color:#f87171;font-size:13px;">No spending level meets that target with current savings.</span>';
+    return;
+  }
+  const runs = backtestRuns(inp, spend);
+  displayFinderResult(spend, runs.filter(r => !r.depleted).length, runs.length, 'start years',
+    inp.guardrailsOn ? `Only with guardrail cuts, down to ${Math.round(lowestSpending(runs).share * 100)}% of this amount at worst.` : '');
+}
+
+function selectBacktestYear(year) {
+  btYear = year;
+  calculate();
+}
+
+// Earliest to run out; if none did, the lowest ending balance
+function toughestRunIdx() {
+  let worst = 0;
+  mcRuns.forEach((r, i) => {
+    const w = mcRuns[worst];
+    const a = r.depleted ? r.depletedYear : Infinity, b = w.depleted ? w.depletedYear : Infinity;
+    if (a < b || (a === b && r.finalBal < w.finalBal)) worst = i;
+  });
+  return worst;
+}
+
+function runBacktest() {
+  const inp = backtestInputs();
+  if (inp.capital + inp.cashReserve <= 0 || inp.monthly <= 0) return;
+
+  mcRuns = backtestRuns(inp, inp.monthly);
+  mcAnalysisActive = true;
+  const selected = mcRuns.findIndex(r => r.startYear === btYear);
+  viewingRunIdx = selected >= 0 ? selected : null;
+  if (selected < 0) btYear = null; // a longer horizon can drop the selected year
+
+  const mcEl = document.getElementById('mc-analysis');
+  mcEl.style.display = '';
+  mcEl.classList.remove('run-view');
+  document.getElementById('mc-viewing-note').style.display = 'none';
+
+  const first = mcRuns[0].startYear, last = mcRuns[mcRuns.length - 1].startYear;
+  document.getElementById('bt-grid-note').textContent =
+    `Each box is a ${MAX_YEARS}-year retirement starting that year. Green lasted, dashed red ran out. Pick one to see it. Later start years don't have ${MAX_YEARS} years of data yet.`;
+  document.getElementById('mc-section-title').textContent = `${mcRuns.length} Start Years, ${first}–${last}`;
+  document.getElementById('bt-grid').innerHTML = mcRuns.map((r, i) => {
+    const outcome = r.depleted ? `ran out in year ${r.depletedYear}` : `lasted, ${fmtD(r.finalBal)} left in today's dollars`;
+    return `<button type="button" class="bt-year${r.depleted ? ' failed' : ''}${i === viewingRunIdx ? ' selected' : ''}"
+      aria-pressed="${i === viewingRunIdx}" aria-label="${r.startYear}: ${outcome}" title="${r.startYear}: ${outcome}"
+      onclick="selectBacktestYear(${r.startYear})">${r.startYear}</button>`;
+  }).join('');
+
+  const card = (label, value, cls = '', sub = '') =>
+    `<div class="card"><div class="card-label">${label}</div><div class="card-value ${cls}">${value}</div>${sub ? `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${sub}</div>` : ''}</div>`;
+  const run = mcRuns[viewingRunIdx !== null ? viewingRunIdx : toughestRunIdx()];
+  const outcome = run.depleted
+    ? `ran out in year ${run.depletedYear} (${run.startYear + run.depletedYear - 1})`
+    : `lasted, ${fmtD(run.finalBal)} left in today's dollars`;
+  const cards = document.getElementById('cards');
+
+  if (viewingRunIdx === null) {
+    const lasted   = mcRuns.filter(r => !r.depleted).length;
+    const share    = lasted / mcRuns.length;
+    const safe     = backtestSafeSpend(inp, 1);
+    const safeRate = safe * 12 / (inp.capital + inp.cashReserve) * 100;
+    let cutCard = '', safeNote = `${safeRate.toFixed(1)}% of savings a year`;
+    if (inp.guardrailsOn) {
+      safeNote = `but cut to ${Math.round(lowestSpending(backtestRuns(inp, safe)).share * 100)}% of that at worst`;
+      const low = lowestSpending(mcRuns);
+      cutCard = card('Lowest spending', `${Math.round(low.share * 100)}% of plan`, low.share < 1 ? 'red' : 'green', `${low.year} start`);
+    }
+    cards.innerHTML =
+      card(`Lasted ${MAX_YEARS} yrs`, `${lasted} of ${mcRuns.length}`, share >= 0.8 ? 'green' : share >= 0.5 ? 'blue' : 'red', 'start years') +
+      card('Spend that always lasted', `$${fmt0(safe)} / mo`, inp.guardrailsOn ? 'blue' : 'green', safeNote) +
+      card('Toughest start', run.startYear, run.depleted ? 'red' : 'blue', run.depleted ? `ran out in year ${run.depletedYear}` : `${fmtD(run.finalBal)} left`) +
+      card('Median final bal', `$${fmt0(percentile(mcRuns.map(r => r.finalBal), 50))}`, 'purple', "today's dollars") +
+      cutCard;
+    drawFanChart();
+  } else {
+    const rows    = run.yearRows;
+    const avgInfl = (Math.pow(rows[rows.length - 1].deflator, 1 / rows.length) - 1) * 100;
+    const worse   = Math.round(mcRuns.filter(r => r.finalBal < run.finalBal).length / mcRuns.length * 100);
+    const boosts  = rows.filter(r => r.guardrailEvent === 'boost').length;
+    const cuts    = rows.filter(r => r.guardrailEvent === 'cut').length;
+    cards.innerHTML =
+      card(`${run.startYear} start`, run.depleted ? `Ran out yr ${run.depletedYear}` : `Lasted ${MAX_YEARS} yrs`, run.depleted ? 'red' : 'green') +
+      card(`Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', "today's dollars") +
+      card('Average inflation', `${avgInfl.toFixed(1)}%`, '', 'a year') +
+      card('Rank', `Beat ${worse}%`, worse <= 25 ? 'red' : worse >= 75 ? 'green' : 'blue', 'of start years') +
+      (inp.ssAmount > 0 ? card('SS received', `$${fmt0(run.totalSS)}`) : '') +
+      (inp.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '');
+
+    const labels = ['Start'], tooltipLabels = [`Start of ${run.startYear}`];
+    for (let y = 1; y <= MAX_YEARS; y++) {
+      labels.push(`Yr ${y}`);
+      tooltipLabels.push(`Yr ${y} · end of ${run.startYear + y - 1}`);
+    }
+    drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData);
+  }
+
+  drawScatter(activeScatterTab);
+  buildYearTable(run.yearRows, inp.ssAmount > 0, 0, inp.guardrailsOn);
+
+  let nav = '';
+  if (viewingRunIdx !== null) {
+    const link = (year, text) => `<button class="link-btn" onclick="selectBacktestYear(${year})">${text}</button>`;
+    const prev = mcRuns[viewingRunIdx - 1], next = mcRuns[viewingRunIdx + 1];
+    nav = ' · ' + (prev ? link(prev.startYear, `◀ ${prev.startYear}`) : '') + link('null', 'All start years') +
+      (next ? link(next.startYear, `${next.startYear} ▶`) : '');
+  }
+  document.getElementById('yr-table-title').innerHTML =
+    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">· ${viewingRunIdx === null ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
+}
+
 // ─── MC Analysis ─────────────────────────────────────────────────────────────
 
 function runMonteCarloAnalysis() {
@@ -1291,6 +1573,7 @@ function renderMCCards() {
 }
 
 function loadRun(runIdx) {
+  if (mode === 'backtest') { selectBacktestYear(mcRuns[runIdx].startYear); return; }
   viewingRunIdx = runIdx;
   mcAnalysisActive = false;
   shuffledSequence = mcRuns[runIdx].seq;
@@ -1528,20 +1811,20 @@ function drawScatter(tab) {
                 let below = 0;
                 for (let j = 0; j < i; j++) below += survivedCounts[j] + depletedCounts[j];
                 const pct = Math.round((below / mcRuns.length) * 100);
-                return [` Runs in bin: ${total}`, ` ≥ ${pct}th percentile`];
+                return [` ${mode === 'backtest' ? 'Start years' : 'Runs'} in bin: ${total}`, ` ≥ ${pct}th percentile`];
               }
             }
           }
         },
         scales: {
           x: {
-            title: { display: true, text: 'Final Balance ($)', color: '#6b7280', font: { size: 11 } },
+            title: { display: true, text: mode === 'backtest' ? "Final balance (today's $)" : 'Final Balance ($)', color: '#6b7280', font: { size: 11 } },
             ticks: { color: '#6b7280', font: { size: 10 }, maxTicksLimit: 8 },
             grid: { color: '#1f2937' },
             stacked: true,
           },
           y: {
-            title: { display: true, text: 'Number of runs', color: '#6b7280', font: { size: 11 } },
+            title: { display: true, text: `Number of ${runNoun()}`, color: '#6b7280', font: { size: 11 } },
             ticks: { color: '#6b7280', font: { size: 10 } },
             grid: { color: '#1f2937' },
             stacked: true,
@@ -1577,7 +1860,7 @@ function drawScatter(tab) {
       const markerData = Array(MAX_YEARS + 1).fill(null);
       markerData[markerYr] = survivalData[markerYr];
       datasets.push({
-        label: `Run #${viewingRunIdx + 1}`,
+        label: runName(viewingRunIdx),
         data: markerData,
         backgroundColor: '#fbbf24',
         borderColor: '#fbbf24',
@@ -1599,11 +1882,11 @@ function drawScatter(tab) {
             ...commonTooltip,
             callbacks: {
               label: c => {
-                if (c.datasetIndex === 0) return ` ${c.raw}% of runs still solvent`;
+                if (c.datasetIndex === 0) return ` ${c.raw}% of ${runNoun()} still solvent`;
                 const run = mcRuns[viewingRunIdx];
                 return run.depleted
-                  ? ` Run #${viewingRunIdx + 1} depleted here`
-                  : ` Run #${viewingRunIdx + 1} survived to yr ${MAX_YEARS}`;
+                  ? ` ${runName(viewingRunIdx)} depleted here`
+                  : ` ${runName(viewingRunIdx)} survived to yr ${MAX_YEARS}`;
               }
             }
           }
@@ -1616,7 +1899,7 @@ function drawScatter(tab) {
           },
           y: {
             min: 0, max: 100,
-            title: { display: true, text: 'Runs still solvent (%)', color: '#6b7280', font: { size: 11 } },
+            title: { display: true, text: mode === 'backtest' ? 'Start years still solvent (%)' : 'Runs still solvent (%)', color: '#6b7280', font: { size: 11 } },
             ticks: { color: '#6b7280', font: { size: 10 }, callback: v => v + '%' },
             grid: { color: '#1f2937' },
           }
@@ -1643,7 +1926,7 @@ function drawScatter(tab) {
       type: 'scatter',
       data: {
         datasets: [{
-          label: `${depleted.length} depleted run${depleted.length !== 1 ? 's' : ''}`,
+          label: `${depleted.length} depleted ${mode === 'backtest' ? 'start year' : 'run'}${depleted.length !== 1 ? 's' : ''}`,
           data: pts,
           backgroundColor: pts.map(p => p.runIdx === viewingRunIdx ? '#fbbf24' : 'rgba(248,113,113,0.75)'),
           pointRadius:      pts.map(p => p.runIdx === viewingRunIdx ? 8 : 4),
@@ -1668,7 +1951,7 @@ function drawScatter(tab) {
               label: c => {
                 const run = mcRuns[c.raw.runIdx];
                 return [
-                  ` Run #${c.raw.runIdx + 1}`,
+                  ` ${runName(c.raw.runIdx)}`,
                   ` Depleted: Yr ${run.depletedYear}`,
                   ` Interest earned: $${fmt0(run.totalInterest)}`,
                 ];
@@ -1697,10 +1980,11 @@ function drawScatter(tab) {
 
 // ─── Single-run chart ────────────────────────────────────────────────────────
 
-function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels) {
+// nominalData is set when balData is already in today's dollars (Backtest mode)
+function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, nominalData = null) {
   if (chartInstance) chartInstance.destroy();
-  const color = mode === 'mc' ? '#fb923c' : mode === 'rand' ? '#a78bfa' : mode === 'seq' ? '#60a5fa' : '#4ade80';
-  const bg    = mode === 'mc' ? 'rgba(251,146,60,0.08)' : mode === 'rand' ? 'rgba(167,139,250,0.08)' : mode === 'seq' ? 'rgba(96,165,250,0.08)' : 'rgba(74,222,128,0.08)';
+  const color = mode === 'backtest' ? '#2dd4bf' : mode === 'mc' ? '#fb923c' : mode === 'rand' ? '#a78bfa' : mode === 'seq' ? '#60a5fa' : '#4ade80';
+  const bg    = mode === 'backtest' ? 'rgba(45,212,191,0.08)' : mode === 'mc' ? 'rgba(251,146,60,0.08)' : mode === 'rand' ? 'rgba(167,139,250,0.08)' : mode === 'seq' ? 'rgba(96,165,250,0.08)' : 'rgba(74,222,128,0.08)';
 
   chartInstance = new Chart(document.getElementById('chart'), {
     type: 'line',
@@ -1724,6 +2008,7 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels) {
               return tooltipLabels[idx] || labels[idx] || '';
             },
             label: c => {
+              if (nominalData) return [` Balance: ${fmtD(c.parsed.y)} today's $`, ` Nominal: ${fmtD(nominalData[c.dataIndex])}`];
               const nominal = c.parsed.y;
               const lines = [' Balance: $' + nominal.toLocaleString()];
               if (inflationRate > 0 && c.dataIndex > 0) {
@@ -1746,9 +2031,13 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels) {
 // ─── Year table ──────────────────────────────────────────────────────────────
 
 function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
-  const showInflation = inflationRate > 0;
+  const isBacktest = mode === 'backtest';
+  const showSeq = mode === 'seq' || mode === 'rand' || isBacktest;
+  const showInflation = inflationRate > 0 || isBacktest;
+  document.getElementById('th-seq').textContent         = isBacktest ? 'Calendar' : 'Seq yr';
+  document.getElementById('th-infl').style.display      = isBacktest ? '' : 'none';
   document.getElementById('th-ss').style.display        = showSS ? '' : 'none';
-  document.getElementById('th-seq').style.display       = (mode === 'seq' || mode === 'rand') ? '' : 'none';
+  document.getElementById('th-seq').style.display       = showSeq ? '' : 'none';
   document.getElementById('th-real').style.display      = showInflation ? '' : 'none';
   document.getElementById('th-guardrail').style.display = guardrailsOn ? '' : 'none';
   document.getElementById('yr-table-title').innerHTML = showInflation
@@ -1761,16 +2050,18 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
     const rowClass    = r.guardrailEvent === 'boost' ? ' class="guardrail-boost"'
                       : r.guardrailEvent === 'cut'   ? ' class="guardrail-cut"'
                       : '';
-    const seqTd       = (mode === 'seq' || mode === 'rand') ? `<td>${r.seqYr}</td>` : '';
+    const inflTd      = isBacktest ? `<td class="muted">${fmtPct(r.inflation * 100)}</td>` : '';
+    const seqTd       = showSeq ? `<td>${r.seqYr}</td>` : '';
     const ssTd        = showSS ? `<td>${fmtD(r.yearSS)}</td>` : '';
     const realTd      = showInflation
-      ? `<td class="muted">${fmtD(r.balance / Math.pow(1 + inflationRate, r.year))}</td>`
+      ? `<td class="muted">${fmtD(r.balance / r.deflator)}</td>`
       : '';
     const guardrailTd = guardrailsOn ? `<td>${fmtD(r.monthlySpend)}</td>` : '';
     return `<tr${rowClass}>
       <td style="text-align:left;">${r.year}</td>
       ${seqTd}
       <td class="${retCls}">${fmtPct(r.annualReturn * 100)}</td>
+      ${inflTd}
       <td>${fmtD(r.yearInterest)}</td>
       ${ssTd}
       <td>${fmtD(r.yearWithdraw)}</td>

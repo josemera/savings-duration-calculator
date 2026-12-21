@@ -12,7 +12,7 @@ A single-file, client-side web app that models how long a portfolio will last un
 
 You provide an invested/equity starting capital, an optional cash reserve, a monthly spending amount, and optional Social Security income. The calculator simulates your portfolio balance year by year for up to 40 years and tells you either when it runs out or what it grows to.
 
-Four return modes let you stress-test different scenarios:
+Five return modes let you stress-test different scenarios:
 
 ### Fixed rate
 
@@ -87,6 +87,32 @@ adjustedMean = mean + k × (mean − prevReturn)
 ```
 
 After a large loss, `adjustedMean` is higher than the long-run mean — making recovery years more likely. The year is still sampled from a normal distribution using the adjusted mean, so there is still substantial variance.
+
+### Backtest
+
+Retires you in every year since 1928 and shows which of those retirements would have lasted. It uses actual US returns and inflation, so the Great Depression and the 1970s are both in there.
+
+The ETFs in the 14-year dataset didn't exist for most of this period, so Backtest models the broad asset classes underneath instead:
+
+| Series | What it is | Source |
+|--------|-----------|--------|
+| Stocks | S&P 500 including dividends | Aswath Damodaran, NYU Stern |
+| Bonds | 10-year US Treasury | Aswath Damodaran, NYU Stern |
+| Cash reserve | 3-month T-bill, average rate for the year | Aswath Damodaran, NYU Stern |
+| Inflation | CPI-U, December to December | US Bureau of Labor Statistics |
+
+You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending and Social Security follow each year's actual inflation, up or down, so the manual inflation and cash-interest controls are hidden in this mode.
+
+- **Start-year grid** — one box per retirement. Pick one to load its chart, cards and yearly table.
+- **Only full histories count** — a start year is included only if the whole horizon has data. That is 69 start years for 30 years (1928–1996) and 59 for 40 years.
+- **Today's dollars** — balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. The yearly table shows both nominal and real balances.
+- **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut.
+
+With no fees or Social Security, a 60/40 mix and a 4% starting withdrawal lasted 30 years in 68 of 69 start years. 1966 was the exception, and the highest rate that always lasted was 3.9%.
+
+This is a record of what happened, not a probability. Start years overlap heavily, so 69 of them contain only about three independent 30-year periods. Taxes are not included, and the data covers US markets only.
+
+**Adding a year:** append a row to `HISTORY` in `index.html`. Start years and horizons adjust by themselves.
 
 #### Distinguishing the two simulation approaches
 
@@ -175,7 +201,7 @@ When inflation is active, two additional outputs appear:
 
 ## Safe Spend Finder
 
-Available in Historical reshuffle and Monte Carlo modes. Enter a target survival probability (e.g. 90%) and click **Find ▶**. The calculator uses binary search over 500-run batches to find the highest monthly spend that meets the target, then verifies the result with a second 500-run pass. The result shows the safe spend amount and the verified survival rate.
+Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a target survival probability (e.g. 90%) and click **Find ▶**. In Backtest mode the search runs over the historical start years, so the answer is exact. In the other two modes the calculator uses binary search over 500-run batches to find the highest monthly spend that meets the target, then verifies the result with a second 500-run pass. The result shows the safe spend amount and the verified survival rate.
 
 ---
 
@@ -189,6 +215,8 @@ Available in Historical reshuffle and Monte Carlo modes. Enter a target survival
 | Monthly spend | Your spending in today's dollars (grown by inflation if enabled) |
 | Planning horizon | 10, 15, 20, 25, 30, or 40 years |
 | Annual rate | Fixed return rate (Fixed rate mode only) |
+| Stocks / bonds | Backtest mode — share of the invested sleeve in stocks; the rest is in 10-year Treasuries |
+| Yearly fees | Backtest mode — annual fee taken off returns (0–2%) |
 | SS payment | Monthly Social Security income in today's dollars |
 | SS starts in | How many months until SS payments begin (0–120 months) |
 | Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
