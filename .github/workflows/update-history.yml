@@ -1,0 +1,59 @@
+name: Update backtest history
+
+# Adds the finished year to HISTORY in index.html and pushes it; GitHub Pages then redeploys.
+# December CPI comes out around January 13, so runs start on the 14th and repeat until the
+# year is in. Once it is, the remaining runs find nothing to do.
+on:
+  schedule:
+    - cron: '0 15 14-31/3 1 *'  # Jan 14, 17, 20, 23, 26, 29
+    - cron: '0 15 5,16,25 2 *'  # February: late sources; from the 15th a missing year fails the run
+  workflow_dispatch:
+    inputs:
+      rehearse:
+        description: Test only. Rebuild the latest year from the live sources, change nothing.
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-history-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Rehearse
+        if: inputs.rehearse
+        run: node scripts/update-history.mjs --rehearse
+
+      - name: Update, commit and push
+        if: ${{ !inputs.rehearse }}
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # If main moves during the run, redo the update on top of it instead of merging
+          for attempt in 1 2 3; do
+            node scripts/update-history.mjs
+            git add index.html
+            if git diff --staged --quiet; then echo "Nothing to commit."; exit 0; fi
+            git commit -m "chore: add latest year to backtest history"
+            git push origin "HEAD:$BRANCH" && exit 0
+            echo "Push rejected, retrying on the latest $BRANCH (attempt $attempt)"
+            git fetch origin "$BRANCH"
+            git reset --hard FETCH_HEAD
+          done
+          echo "Could not push after 3 attempts."
+          exit 1

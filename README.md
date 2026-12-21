@@ -104,7 +104,7 @@ The ETFs in the 14-year dataset didn't exist for most of this period, so Backtes
 You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending and Social Security follow each year's actual inflation, up or down, so the manual inflation and cash-interest controls are hidden in this mode.
 
 - **Start-year grid** — one box per retirement. Pick one to load its chart, cards and yearly table.
-- **Only full histories count** — a start year is included only if the whole horizon has data. That is 69 start years for 30 years (1928–1996) and 59 for 40 years.
+- **Only full histories count** — a start year is included only if the whole horizon has data. With data through 2025, that is 69 start years for 30 years (1928–1996) and 59 for 40 years.
 - **Today's dollars** — balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. The yearly table shows both nominal and real balances.
 - **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut.
 
@@ -112,7 +112,17 @@ With no fees or Social Security, a 60/40 mix and a 4% starting withdrawal lasted
 
 This is a record of what happened, not a probability. Start years overlap heavily, so 69 of them contain only about three independent 30-year periods. Taxes are not included, and the data covers US markets only.
 
-**Adding a year:** append a row to `HISTORY` in `index.html`. Start years and horizons adjust by themselves.
+#### Yearly data update
+
+Each January a GitHub Action ([update-history.yml](.github/workflows/update-history.yml)) runs [scripts/update-history.mjs](scripts/update-history.mjs), which adds the finished year to `HISTORY` in `index.html` and pushes it to `main`. Start years and horizons adjust by themselves. The data stays inside `index.html` so the page still works as a single file.
+
+- **Sources:** returns from [Damodaran's page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html), CPI-U from [FRED](https://fred.stlouisfed.org/series/CPIAUCNS).
+- **Checks:** it stops without changing anything if the source layout changes, past figures no longer match, or a new number is implausible or doesn't fit independent Federal Reserve data (S&P 500 price, Treasury yields, T-bill rates). Years already in the table are never edited.
+- **Timing:** runs repeat from January 14 until the year is in. If it is still missing in mid-February, the run fails.
+- **Test it:** run the workflow by hand from the Actions tab with *rehearse* ticked, or `node scripts/update-history.mjs --rehearse`. This rebuilds the latest year from the live sources and changes nothing.
+- **Limitation:** GitHub switches off schedules in public repositories after 60 days without activity. If that happens, re-enable the workflow in the Actions tab and run it with *rehearse* unticked.
+
+The 14 ETF returns used by the Historical modes are not part of this update.
 
 #### Distinguishing the two simulation approaches
 

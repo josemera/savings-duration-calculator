@@ -662,7 +662,7 @@
                 oninput="document.getElementById('btFeeVal').textContent=parseFloat(this.value).toFixed(2)+'%';onInputChange()" />
               <span class="range-val" id="btFeeVal">0.00%</span>
             </div>
-            <p class="mode-note">Stocks are the S&amp;P 500 with dividends, bonds are 10-year US Treasuries, rebalanced yearly. Cash reserve earns each year's 3-month T-bill rate. Taxes aren't included. Returns: <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" target="_blank" rel="noopener">Aswath Damodaran, NYU Stern</a>. Inflation: US CPI-U.</p>
+            <p class="mode-note">Stocks are the S&amp;P 500 with dividends, bonds are 10-year US Treasuries, rebalanced yearly. Cash reserve earns each year's 3-month T-bill rate. Taxes aren't included. Returns: <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" target="_blank" rel="noopener">Aswath Damodaran, NYU Stern</a>. Inflation: US CPI-U. <span id="bt-range"></span></p>
           </div>
           <div id="mc-inputs-panel" style="display:none;">
             <p class="mode-note" style="margin-bottom:12px;">Samples annual returns from a normal distribution. Start with a preset or adjust the parameters below.</p>
@@ -869,8 +869,9 @@ const ANNUAL_RETURNS = [11.9, 32.9, 16.4, 0.3, 19.0, 26.3, -5.9, 39.8, 30.9, 34.
 // US history for Backtest mode, in percent: [year, stocks, bonds, T-bills, inflation]
 // Stocks = S&P 500 incl. dividends, bonds = 10-year Treasury, T-bills = 3-month average rate.
 // Returns: Aswath Damodaran, NYU Stern (histretSP). Inflation: CPI-U, December to December.
-// To add a year, append a row; start years and horizons adjust by themselves.
+// scripts/update-history.mjs adds each finished year between the two markers every January.
 const HISTORY = [
+// HISTORY-DATA-START
   [1928,43.81,0.84,3.08,-1.2], [1929,-8.3,4.2,3.16,0.6], [1930,-25.12,4.54,4.55,-6.4], [1931,-43.84,-2.56,2.31,-9.3],
   [1932,-8.64,8.79,1.07,-10.3], [1933,49.98,1.86,0.96,0.8], [1934,-1.19,7.96,0.28,1.5], [1935,46.74,4.47,0.17,3],
   [1936,31.94,5.02,0.17,1.4], [1937,-35.34,1.38,0.28,2.9], [1938,29.28,4.21,0.07,-2.8], [1939,-1.1,4.41,0.05,0],
@@ -896,6 +897,7 @@ const HISTORY = [
   [2016,11.77,0.69,0.32,2.1], [2017,21.61,2.8,0.95,2.1], [2018,-4.23,-0.02,1.97,1.9], [2019,31.21,9.64,2.11,2.3],
   [2020,18.02,11.33,0.36,1.4], [2021,28.47,-4.42,0.04,7], [2022,-18.04,-17.83,2.09,6.5], [2023,26.06,3.88,5.28,3.4],
   [2024,24.88,-1.64,5.18,2.9], [2025,17.78,7.8,4.21,2.7]
+// HISTORY-DATA-END
 ].map(([year, stocks, bonds, bills, infl]) =>
   ({ year, stocks: stocks / 100, bonds: bonds / 100, bills: bills / 100, infl: infl / 100 }));
 
@@ -1344,6 +1346,14 @@ function calculate() {
 }
 
 // ─── Backtest ────────────────────────────────────────────────────────────────
+
+// Says how current the data is, and points it out if a yearly update was missed
+function showHistoryRange() {
+  const now = new Date(), last = HISTORY[HISTORY.length - 1].year;
+  const missing = now.getFullYear() - 1 > last && now.getMonth() >= 2; // March onward
+  document.getElementById('bt-range').textContent =
+    `Data covers ${HISTORY[0].year}–${last}.${missing ? ` ${last + 1} figures haven't been added yet.` : ''}`;
+}
 
 function backtestInputs() {
   const num = id => parseFloat(document.getElementById(id).value) || 0;
@@ -2074,6 +2084,7 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
   }).join('');
 }
 
+showHistoryRange();
 calculate();
 </script>
 </body>
