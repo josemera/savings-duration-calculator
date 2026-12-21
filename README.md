@@ -246,7 +246,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 
 ## Output
 
-**Stat cards** — balance at horizon (or depletion year), investment gains across equity and cash sleeves (gains minus losses, so it can be negative), total portfolio gain/loss %, SS income received if applicable, and real value in today's dollars if inflation is enabled.
+**Stat cards** — balance at horizon (or depletion year), investment gains across equity and cash sleeves (gains minus losses, so it can be negative), balance change after withdrawals (% of starting savings), SS income received if applicable, and real value in today's dollars if inflation is enabled.
 
 **Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering anywhere over the chart shows that point's year and balance, plus its real value in today's dollars when inflation is enabled. The year is the historical one in Backtest mode; the other modes count from the current year and name the historical year whose return was used.
 

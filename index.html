@@ -1367,7 +1367,7 @@ function calculate() {
     cards.innerHTML = `
       <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(finalBal)}</div></div>
       ${gainsCard(totalInterest)}
-      <div class="card"><div class="card-label">Total gain</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
+      <div class="card"><div class="card-label">Balance change</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
       ${realValCard}
       ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(totalSS)}</div></div>` : ''}
       ${guardrailCard}
@@ -1681,7 +1681,7 @@ function loadRun(runIdx) {
     cards.innerHTML = `
       <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(horizonBal)}</div></div>
       ${gainsCard(horizonGains)}
-      <div class="card"><div class="card-label">Total gain</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
+      <div class="card"><div class="card-label">Balance change</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
       ${realValCard}
       ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(horizonSS)}</div></div>` : ''}
       ${guardrailCard}
