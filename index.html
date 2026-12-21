@@ -850,7 +850,7 @@
                   <th id="th-seq">Seq yr</th>
                   <th>Return</th>
                   <th id="th-infl" style="display:none;">Inflation</th>
-                  <th>Interest</th>
+                  <th>Investment gains</th>
                   <th id="th-ss" style="display:none;">SS income</th>
                   <th>Withdrawals</th>
                   <th>Net change</th>
@@ -1002,7 +1002,14 @@ function percentile(arr, p) {
 
 function fmt0(n)   { return Math.round(n).toLocaleString(); }
 function fmtPct(n) { return (n >= 0 ? '+' : '') + n.toFixed(1) + '%'; }
-function fmtD(n)   { return '$' + Math.round(n).toLocaleString(); }
+function fmtD(n) {
+  const r = Math.round(n);
+  return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString();
+}
+// Gains minus losses, so it can be negative
+function gainsCard(total) {
+  return `<div class="card"><div class="card-label">Investment gains</div><div class="card-value ${total < 0 ? 'red' : 'blue'}">${fmtD(total)}</div></div>`;
+}
 
 // Backtest runs are identified by start year, simulated runs by number
 function runNoun()   { return mode === 'backtest' ? 'start years' : 'runs'; }
@@ -1348,7 +1355,7 @@ function calculate() {
   if (depleted) {
     cards.innerHTML = `
       <div class="card"><div class="card-label">Depleted at</div><div class="card-value red">Yr ${depletedYear}</div></div>
-      <div class="card"><div class="card-label">Interest earned</div><div class="card-value blue">$${fmt0(totalInterest)}</div></div>
+      ${gainsCard(totalInterest)}
       ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(totalSS)}</div></div>` : ''}
       ${guardrailCard}
     `;
@@ -1359,7 +1366,7 @@ function calculate() {
       : '';
     cards.innerHTML = `
       <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(finalBal)}</div></div>
-      <div class="card"><div class="card-label">Interest earned</div><div class="card-value blue">$${fmt0(totalInterest)}</div></div>
+      ${gainsCard(totalInterest)}
       <div class="card"><div class="card-label">Total gain</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
       ${realValCard}
       ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(totalSS)}</div></div>` : ''}
@@ -1651,6 +1658,9 @@ function loadRun(runIdx) {
 
   const cards = document.getElementById('cards');
   const visibleRows = run.yearRows.slice(0, MAX_YEARS);
+  // Runs are simulated for FULL_YEARS, so add up only the years on screen
+  const horizonGains = visibleRows.reduce((s, r) => s + r.yearInterest, 0);
+  const horizonSS    = visibleRows.reduce((s, r) => s + r.yearSS, 0);
   const boosts = guardrailsOn ? visibleRows.filter(r => r.guardrailEvent === 'boost').length : 0;
   const cuts   = guardrailsOn ? visibleRows.filter(r => r.guardrailEvent === 'cut').length   : 0;
   const guardrailCard = guardrailsOn
@@ -1659,8 +1669,8 @@ function loadRun(runIdx) {
   if (depletedWithinHorizon) {
     cards.innerHTML = `
       <div class="card"><div class="card-label">Depleted at</div><div class="card-value red">Yr ${run.depletedYear}</div></div>
-      <div class="card"><div class="card-label">Interest earned</div><div class="card-value blue">$${fmt0(run.totalInterest)}</div></div>
-      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(run.totalSS)}</div></div>` : ''}
+      ${gainsCard(horizonGains)}
+      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(horizonSS)}</div></div>` : ''}
       ${guardrailCard}
     `;
   } else {
@@ -1670,10 +1680,10 @@ function loadRun(runIdx) {
       : '';
     cards.innerHTML = `
       <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(horizonBal)}</div></div>
-      <div class="card"><div class="card-label">Interest earned</div><div class="card-value blue">$${fmt0(run.totalInterest)}</div></div>
+      ${gainsCard(horizonGains)}
       <div class="card"><div class="card-label">Total gain</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
       ${realValCard}
-      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(run.totalSS)}</div></div>` : ''}
+      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(horizonSS)}</div></div>` : ''}
       ${guardrailCard}
     `;
   }
@@ -2014,7 +2024,7 @@ function drawScatter(tab) {
                 return [
                   ` ${runName(c.raw.runIdx)}`,
                   ` Depleted: Yr ${run.depletedYear}`,
-                  ` Interest earned: $${fmt0(run.totalInterest)}`,
+                  ` Investment gains: ${fmtD(run.totalInterest)}`,
                 ];
               }
             }
