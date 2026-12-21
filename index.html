@@ -957,7 +957,7 @@ function buildFullMCSequence() {
   const meanRev = parseFloat(document.getElementById('mc-mean-rev').value);
   const maxLoss = parseFloat(document.getElementById('mc-max-loss').value)    / 100;
   const maxGain = parseFloat(document.getElementById('mc-max-gain').value)    / 100;
-  return sampleNormalAnnualReturns(mean, vol, MAX_YEARS, meanRev, maxLoss, maxGain).map(r => ({ r, origIdx: null }));
+  return sampleNormalAnnualReturns(mean, vol, FULL_YEARS, meanRev, maxLoss, maxGain).map(r => ({ r, origIdx: null }));
 }
 
 function applyMCPreset(preset) {
@@ -1017,7 +1017,8 @@ function onGuardrailsToggle() {
 }
 
 function reshuffle() {
-  shuffledSequence = mode === 'mc' ? buildFullMCSequence() : buildFullRandomSequence();
+  // Always draw the full horizon so that lengthening it later reveals more of the same path
+  shuffledSequence = mode === 'mc' ? buildFullMCSequence() : buildFullRandomSequence(FULL_YEARS);
   resetAnalysis();
   calculate();
 }
@@ -1216,7 +1217,7 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
       annualReturn = ANNUAL_RETURNS[y % ANNUAL_RETURNS.length];
       seqYr = (y % ANNUAL_RETURNS.length) + 1;
     } else {
-      const entry = seq[y] || { r: ANNUAL_RETURNS[0], origIdx: 1 };
+      const entry = seq[y];
       annualReturn = entry.r; seqYr = entry.origIdx;
       if (entry.infl !== undefined) { yearInflation = entry.infl; yearCashRate = entry.cash; }
     }
