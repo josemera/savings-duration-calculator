@@ -387,11 +387,9 @@
     text-transform: uppercase;
     letter-spacing: 0.12em;
   }
-  .chart-wrap canvas {
-    width: 100% !important;
-    height: 352px !important;
-    max-height: none;
-  }
+  /* Chart.js sizes the chart to this box; the canvas is out of the flow so it can't stretch it */
+  .chart-area { position: relative; height: 352px; }
+  .chart-area canvas { position: absolute; inset: 0; }
 
   .table-wrap { overflow: clip; }
   .table-title { padding: 14px 18px; border-bottom: 1px solid rgba(148, 184, 226, 0.12); font-size: 13px; color: #e2e8f0; font-weight: 700; }
@@ -439,6 +437,11 @@
   .bt-year:hover { background: rgba(74, 222, 128, 0.28); }
   .bt-year.failed { background: rgba(248, 113, 113, 0.24); color: #fecaca; border: 1px dashed #f87171; }
   .bt-year.failed:hover { background: rgba(248, 113, 113, 0.4); }
+  /* Newer starts whose horizon isn't over yet */
+  .bt-year.open { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+  .bt-year.open:hover { background: rgba(148, 163, 184, 0.26); }
+  .bt-year.open.failed { color: #fca5a5; border: 1px dashed #f87171; }
+  #bt-open-note { margin-top: 14px; }
   .bt-year.selected { outline: 2px solid #fbbf24; outline-offset: 1px; }
   /* Negative margins keep the chart header the same height with or without the button */
   .bt-clear { padding: 6px 10px; margin: -9px 0; flex: 0 0 auto; }
@@ -507,6 +510,8 @@
   @media (min-width: 1700px) {
     .charts-row { flex-direction: row; align-items: stretch; }
     .charts-row > * { flex: 1 1 0; }
+    .chart-wrap { display: flex; flex-direction: column; }
+    .chart-area { flex: 1 1 352px; min-height: 352px; }
   }
 
   @media (max-width: 1280px) {
@@ -818,7 +823,7 @@
             <button type="button" class="reshuffle-btn bt-clear" id="bt-clear" style="display:none;"
               title="Go back to the median and percentiles of all start years" onclick="selectBacktestYear(null)"></button>
           </div>
-          <canvas id="chart"></canvas>
+          <div class="chart-area"><canvas id="chart"></canvas></div>
         </section>
 
         <div class="mc-section" id="mc-analysis" style="display:none;">
@@ -833,6 +838,8 @@
           <div class="bt-grid-wrap" id="bt-grid-wrap" style="display:none;">
             <div class="mode-note" id="bt-grid-note"></div>
             <div class="bt-grid" id="bt-grid"></div>
+            <div class="mode-note" id="bt-open-note"></div>
+            <div class="bt-grid" id="bt-open-grid"></div>
           </div>
           <div class="mc-cards-wrap" id="mc-cards-wrap">
             <div class="cards" id="mc-cards" style="margin-bottom:0;"></div>
@@ -923,6 +930,7 @@ let shuffledSequence = [];
 
 // MC analysis state
 let mcRuns = [];
+let btOpenRuns = []; // Backtest starts without a full horizon of data yet; kept apart so no result counts them
 let mcAnalysisActive = false;
 let activeScatterTab = 'histogram';
 let viewingRunIdx = null;
@@ -1022,9 +1030,8 @@ function runName(i)  { return mode === 'backtest' ? `${mcRuns[i].startYear} star
 // Hover title for the balance chart. Backtest years are historical; every other mode starts today.
 function yearTitle(y, row) {
   if (mode === 'backtest') {
-    if (viewingRunIdx === null) return y === 0 ? 'Start of retirement' : `Year ${y} of retirement`;
-    const start = mcRuns[viewingRunIdx].startYear;
-    return y === 0 ? `Start of ${start}` : `${start + y - 1} · year ${y}`;
+    if (btYear === null) return y === 0 ? 'Start of retirement' : `Year ${y} of retirement`;
+    return y === 0 ? `Start of ${btYear}` : `${btYear + y - 1} · year ${y}`;
   }
   const calendar = new Date().getFullYear() + y;
   if (y === 0) return `${calendar} · start`;
@@ -1153,6 +1160,7 @@ function applyFinderResult(spend) {
 
 function resetAnalysis() {
   mcRuns = [];
+  btOpenRuns = [];
   mcAnalysisActive = false;
   viewingRunIdx = null;
   document.getElementById('mc-analysis').style.display = 'none';
@@ -1410,21 +1418,39 @@ function backtestInputs() {
   };
 }
 
+// One retirement starting in HISTORY[s] and lasting `years`
+function backtestRun(inp, monthly, s, years) {
+  const seq = HISTORY.slice(s, s + years).map(h => ({
+    r: (1 + inp.stocks * h.stocks + (1 - inp.stocks) * h.bonds) * (1 - inp.fee) - 1,
+    origIdx: h.year, infl: h.infl, cash: h.bills,
+  }));
+  const run = simulateSequence(inp.capital, monthly, inp.ssAmount, inp.ssDelay, seq, null, 0, inp.guardrailsOn, inp.cashReserve, 0, years);
+  // Compare start years in today's dollars; $1 in 1996 is not $1 in 1966
+  const nominalData = run.balData;
+  const balData = nominalData.map((b, i) => i === 0 || !run.yearRows[i - 1] ? b : Math.round(b / run.yearRows[i - 1].deflator));
+  return { ...run, seq, startYear: HISTORY[s].year, years, nominalData, balData, finalBal: balData[years] };
+}
+
 // One run for every start year that has a full horizon of data behind it
 function backtestRuns(inp, monthly) {
   const runs = [];
-  for (let s = 0; s + MAX_YEARS <= HISTORY.length; s++) {
-    const seq = HISTORY.slice(s, s + MAX_YEARS).map(h => ({
-      r: (1 + inp.stocks * h.stocks + (1 - inp.stocks) * h.bonds) * (1 - inp.fee) - 1,
-      origIdx: h.year, infl: h.infl, cash: h.bills,
-    }));
-    const run = simulateSequence(inp.capital, monthly, inp.ssAmount, inp.ssDelay, seq, null, 0, inp.guardrailsOn, inp.cashReserve, 0);
-    // Compare start years in today's dollars; $1 in 1996 is not $1 in 1966
-    const nominalData = run.balData;
-    const balData = nominalData.map((b, i) => i === 0 || !run.yearRows[i - 1] ? b : Math.round(b / run.yearRows[i - 1].deflator));
-    runs.push({ ...run, seq, startYear: HISTORY[s].year, nominalData, balData, finalBal: balData[MAX_YEARS] });
+  for (let s = 0; s + MAX_YEARS <= HISTORY.length; s++) runs.push(backtestRun(inp, monthly, s, MAX_YEARS));
+  return runs;
+}
+
+// The newer start years, each followed as far as the data goes
+function backtestOpenRuns(inp, monthly) {
+  const runs = [];
+  for (let s = Math.max(0, HISTORY.length - MAX_YEARS + 1); s < HISTORY.length; s++) {
+    runs.push({ ...backtestRun(inp, monthly, s, HISTORY.length - s), open: true });
   }
   return runs;
+}
+
+const yearCount = n => `${n} year${n === 1 ? '' : 's'}`;
+function backtestOutcome(r) {
+  if (r.depleted) return `ran out in year ${r.depletedYear} (${r.startYear + r.depletedYear - 1})`;
+  return `${r.open ? `still going after ${yearCount(r.years)}` : 'lasted'}, ${fmtD(r.finalBal)} left in today's dollars`;
 }
 
 // Highest whole-dollar monthly spend that lasts in at least `target` of start years
@@ -1485,11 +1511,14 @@ function runBacktest() {
   if (inp.capital + inp.cashReserve <= 0 || inp.monthly <= 0) return;
 
   mcRuns = backtestRuns(inp, inp.monthly);
+  btOpenRuns = backtestOpenRuns(inp, inp.monthly);
   mcAnalysisActive = true;
-  const selected = mcRuns.findIndex(r => r.startYear === btYear);
-  viewingRunIdx = selected >= 0 ? selected : null;
-  if (selected < 0) btYear = null; // a longer horizon can drop the selected year
+  const everyRun = [...mcRuns, ...btOpenRuns];
+  const pickedIdx = everyRun.findIndex(r => r.startYear === btYear); // -1 = overview
+  // The distribution charts hold full histories only, so a newer start isn't marked in them
+  viewingRunIdx = pickedIdx >= 0 && pickedIdx < mcRuns.length ? pickedIdx : null;
 
+  if (pickedIdx < 0) btYear = null;
   const clearBtn = document.getElementById('bt-clear');
   clearBtn.style.display = btYear === null ? 'none' : '';
   clearBtn.textContent = `✕ Clear ${btYear}`;
@@ -1501,24 +1530,28 @@ function runBacktest() {
 
   const first = mcRuns[0].startYear, last = mcRuns[mcRuns.length - 1].startYear;
   document.getElementById('bt-grid-note').textContent =
-    `Each box is a ${MAX_YEARS}-year retirement starting that year. Green lasted, dashed red ran out. Pick one to see it, and pick it again to go back to all of them. Later start years don't have ${MAX_YEARS} years of data yet.`;
+    `Each box is a ${MAX_YEARS}-year retirement starting that year. Green lasted, dashed red ran out. Pick one to see it, and pick it again to go back to all of them.`;
   document.getElementById('mc-section-title').textContent = `${mcRuns.length} Start Years, ${first}–${last}`;
-  document.getElementById('bt-grid').innerHTML = mcRuns.map((r, i) => {
-    const outcome = r.depleted ? `ran out in year ${r.depletedYear}` : `lasted, ${fmtD(r.finalBal)} left in today's dollars`;
-    return `<button type="button" class="bt-year${r.depleted ? ' failed' : ''}${i === viewingRunIdx ? ' selected' : ''}"
-      aria-pressed="${i === viewingRunIdx}" aria-label="${r.startYear}: ${outcome}" title="${r.startYear}: ${outcome}"
-      onclick="selectBacktestYear(${i === viewingRunIdx ? null : r.startYear})">${r.startYear}</button>`;
-  }).join('');
+  const yearBox = r => {
+    const outcome = backtestOutcome(r), picked = r.startYear === btYear;
+    return `<button type="button" class="bt-year${r.open ? ' open' : ''}${r.depleted ? ' failed' : ''}${picked ? ' selected' : ''}"
+      aria-pressed="${picked}" aria-label="${r.startYear}: ${outcome}" title="${r.startYear}: ${outcome}"
+      onclick="selectBacktestYear(${picked ? null : r.startYear})">${r.startYear}</button>`;
+  };
+  document.getElementById('bt-grid').innerHTML      = mcRuns.map(yearBox).join('');
+  document.getElementById('bt-open-grid').innerHTML = btOpenRuns.map(yearBox).join('');
+  const openFailed = btOpenRuns.filter(r => r.depleted).length;
+  document.getElementById('bt-open-note').textContent =
+    `${btOpenRuns.length} newer starts don't have ${MAX_YEARS} years of data yet, so the results don't count them: ` +
+    `${openFailed} already ran out (red), ${btOpenRuns.length - openFailed} still going (gray).`;
 
   const card = (label, value, cls = '', sub = '') =>
     `<div class="card"><div class="card-label">${label}</div><div class="card-value ${cls}">${value}</div>${sub ? `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${sub}</div>` : ''}</div>`;
-  const run = mcRuns[viewingRunIdx !== null ? viewingRunIdx : toughestRunIdx()];
-  const outcome = run.depleted
-    ? `ran out in year ${run.depletedYear} (${run.startYear + run.depletedYear - 1})`
-    : `lasted, ${fmtD(run.finalBal)} left in today's dollars`;
+  const run = everyRun[pickedIdx >= 0 ? pickedIdx : toughestRunIdx()];
+  const outcome = backtestOutcome(run);
   const cards = document.getElementById('cards');
 
-  if (viewingRunIdx === null) {
+  if (pickedIdx < 0) {
     const lasted   = mcRuns.filter(r => !r.depleted).length;
     const share    = lasted / mcRuns.length;
     const safe     = backtestSafeSpend(inp, 1);
@@ -1543,14 +1576,17 @@ function runBacktest() {
   } else {
     const rows    = run.yearRows;
     const avgInfl = (Math.pow(rows[rows.length - 1].deflator, 1 / rows.length) - 1) * 100;
-    const worse   = Math.round(mcRuns.filter(r => r.finalBal < run.finalBal).length / mcRuns.length * 100);
+    // A newer start is ranked against where the full histories stood at the same age
+    const worse   = Math.round(mcRuns.filter(r => r.balData[run.years] < run.finalBal).length / mcRuns.length * 100);
     const boosts  = rows.filter(r => r.guardrailEvent === 'boost').length;
     const cuts    = rows.filter(r => r.guardrailEvent === 'cut').length;
     cards.innerHTML =
-      card(`${run.startYear} start`, run.depleted ? `Ran out yr ${run.depletedYear}` : `Lasted ${MAX_YEARS} yrs`, run.depleted ? 'red' : 'green') +
-      card(`Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', "today's dollars") +
+      (run.open && !run.depleted
+        ? card(`${run.startYear} start`, 'Still going', 'blue', `${run.years} of ${MAX_YEARS} years so far`)
+        : card(`${run.startYear} start`, run.depleted ? `Ran out yr ${run.depletedYear}` : `Lasted ${MAX_YEARS} yrs`, run.depleted ? 'red' : 'green')) +
+      card(run.open ? `Balance, end of ${HISTORY[HISTORY.length - 1].year}` : `Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', "today's dollars") +
       card('Average inflation', `${avgInfl.toFixed(1)}%`, '', 'a year') +
-      card('Rank', `Beat ${worse}%`, worse <= 25 ? 'red' : worse >= 75 ? 'green' : 'blue', 'of start years') +
+      card(run.open ? 'Rank so far' : 'Rank', `Beat ${worse}%`, worse <= 25 ? 'red' : worse >= 75 ? 'green' : 'blue', run.open ? `of ${first}–${last} starts at yr ${run.years}` : 'of start years') +
       (inp.ssAmount > 0 ? card('SS received', `$${fmt0(run.totalSS)}`) : '') +
       (inp.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '');
 
@@ -1559,21 +1595,21 @@ function runBacktest() {
       labels.push(`Yr ${y}`);
       tooltipLabels.push(yearTitle(y));
     }
-    drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData);
+    drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData); // a newer start's line stops where the data does
   }
 
   drawScatter(activeScatterTab);
   buildYearTable(run.yearRows, inp.ssAmount > 0, 0, inp.guardrailsOn);
 
   let nav = '';
-  if (viewingRunIdx !== null) {
+  if (pickedIdx >= 0) {
     const link = (year, text) => `<button class="link-btn" onclick="selectBacktestYear(${year})">${text}</button>`;
-    const prev = mcRuns[viewingRunIdx - 1], next = mcRuns[viewingRunIdx + 1];
+    const prev = everyRun[pickedIdx - 1], next = everyRun[pickedIdx + 1];
     nav = ' · ' + (prev ? link(prev.startYear, `◀ ${prev.startYear}`) : '') + link('null', 'All start years') +
       (next ? link(next.startYear, `${next.startYear} ▶`) : '');
   }
   document.getElementById('yr-table-title').innerHTML =
-    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">· ${viewingRunIdx === null ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
+    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">· ${pickedIdx < 0 ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
 }
 
 // ─── MC Analysis ─────────────────────────────────────────────────────────────
