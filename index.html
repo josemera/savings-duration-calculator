@@ -302,12 +302,12 @@
     line-height: 1.35;
   }
 
-  input[type=number] {
+  input[type=number], input[type=text] {
     background: rgba(15, 31, 49, 0.92); color: #fff; border: 1px solid rgba(148, 184, 226, 0.16);
     border-radius: 10px; padding: 10px 12px; font-size: 13px; flex: 1 1 auto; width: 100%; min-width: 0;
     outline: none;
   }
-  input[type=number]:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14); }
+  input[type=number]:focus, input[type=text]:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14); }
 
   input[type=range] {
     -webkit-appearance: none; appearance: none; flex: 1 1 auto; width: 100%; min-width: 0; height: 6px;
@@ -330,6 +330,27 @@
     color: #d1d5db;
     border: 1px solid rgba(148, 184, 226, 0.14);
   }
+
+  .panel-header.with-action { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+
+  .item { border: 1px solid rgba(148, 184, 226, 0.14); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 10px; }
+  .item-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .item-kind { color: #a9bdd4; font-size: 11px; font-weight: 700; }
+  .item-remove {
+    background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 4px 6px; margin: -4px -6px; border-radius: 6px;
+  }
+  .item-remove:hover { color: #fecaca; }
+  .item-remove:focus-visible { outline: 2px solid rgba(56, 189, 248, 0.45); }
+  .item .control-row { margin: 8px 0 0; gap: 8px; }
+  .item .control-row label { flex: 0 0 82px; }
+  .item .control-row .check-label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1 1 auto; }
+  .check-label input { width: 15px; height: 15px; accent-color: #38bdf8; }
+  .item-date { display: flex; gap: 6px; flex: 1 1 auto; }
+  .item-date .finder-select { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: 12px; }
+  .item-date .finder-select[hidden] { display: none; }
+  .item-note { margin-top: 8px; }
+  .item-note.warn { color: #fbbf24; }
+  .item-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 
   .divider { border: none; border-top: 1px solid rgba(148, 184, 226, 0.1); margin: 4px 0; }
   .mode-note { color: var(--muted-soft); font-size: 12px; line-height: 1.55; }
@@ -470,6 +491,18 @@
   .mode-note a { color: #7dd3fc; }
   .bt-data { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 14px; }
   .bt-data a { text-decoration: none; }
+  .panel-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+  .compare .panel-head { flex-wrap: wrap; margin-bottom: 12px; }
+  .compare-changes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .compare-changes span {
+    padding: 5px 9px; border-radius: 8px; background: rgba(148, 184, 226, 0.1); color: #cbd5e1; font-size: 12px; line-height: 1.35;
+  }
+  .compare th { position: static; background: none; }
+  .compare td { font-weight: 600; }
+  .compare td:first-child { white-space: normal; font-weight: 400; }
+  .compare tr:last-child td { border-bottom: none; }
+
   .link-btn { background: none; border: none; color: #60a5fa; cursor: pointer; font-size: 11px; padding: 0 4px; }
 
   .finder-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(148, 184, 226, 0.1); }
@@ -562,6 +595,10 @@
       margin-bottom: 6px;
     }
     .cards { grid-template-columns: 1fr 1fr; }
+    .compare th, .compare td { padding: 9px 5px; font-size: 12px; white-space: normal; }
+    .compare th { font-size: 10px; letter-spacing: 0; }
+    .item .control-row { flex-wrap: nowrap; }
+    .item .control-row label { min-width: 0; }
   }
 
   @media (max-width: 520px) {
@@ -595,14 +632,18 @@
       <section class="hero" data-panel="hero">
         <div class="hero-topline">
           <div class="eyebrow">Retirement Portfolio Planner</div>
-          <button class="hero-help" type="button" aria-label="About this calculator" data-tooltip="Model how long your savings last with fixed returns, historical sequencing, randomized reshuffles, Monte Carlo simulation with a custom return distribution, or a backtest of every retirement start year since 1928.">?</button>
+          <button class="hero-help" type="button" aria-label="About this calculator" data-tooltip="Model how long your savings last with fixed returns, reshuffled market history, Monte Carlo simulation with a custom return distribution, or a backtest of every retirement start year since 1928.">?</button>
         </div>
         <h1>Savings Duration Calculator</h1>
       </section>
 
       <section class="controls" data-panel="controls">
-        <div class="panel-header">
-          <div class="panel-title">Scenario Builder</div>
+        <div class="panel-header with-action">
+          <div>
+            <div class="panel-title">Scenario Builder</div>
+            <div class="panel-subtitle">Your inputs are saved in this browser only.</div>
+          </div>
+          <button type="button" class="reshuffle-btn" onclick="startOver()">Start over</button>
         </div>
 
         <section class="control-section" data-section="scenario">
@@ -610,13 +651,12 @@
             <div>
               <div class="section-title">Scenario</div>
             </div>
-            <button class="section-help" type="button" aria-label="Scenario help" data-tooltip="Return mode: Fixed uses one annual rate; Historical plays the 14-year sequence in order; Reshuffle randomizes those same 14 returns; Monte Carlo samples from a normal distribution you specify; Backtest retires you in every year since 1928 using actual US returns and inflation. Horizon sets how many years the simulation runs.">?</button>
+            <button class="section-help" type="button" aria-label="Scenario help" data-tooltip="Return mode: Fixed uses one annual rate; Reshuffle plays real market years since 1928 in random order; Monte Carlo samples from a normal distribution you specify; Backtest retires you in every year since 1928 using actual US returns and inflation. Horizon sets how many years the simulation runs.">?</button>
           </div>
           <div class="mode-row">
             <span class="mode-label">Return mode</span>
             <div class="toggle-group">
               <button class="toggle-btn active" id="btn-fixed" onclick="setMode('fixed')">Fixed</button>
-              <button class="toggle-btn" id="btn-seq"   onclick="setMode('seq')">Historical</button>
               <button class="toggle-btn" id="btn-rand"  onclick="setMode('rand')">Reshuffle</button>
               <button class="toggle-btn" id="btn-mc"    onclick="setMode('mc')">Monte Carlo</button>
             </div>
@@ -640,7 +680,7 @@
             <div>
               <div class="section-title">Core Inputs</div>
             </div>
-            <button class="section-help" type="button" aria-label="Core inputs help" data-tooltip="Starting capital is the invested/equity sleeve. Cash reserve accrues at the selected cash interest rate and is spent before equities. Monthly spend is entered in today’s dollars. Annual rate applies only in Fixed rate mode.">?</button>
+            <button class="section-help" type="button" aria-label="Core inputs help" data-tooltip="Starting capital is the invested/equity sleeve. Cash reserve accrues at the selected cash interest rate and is spent before equities. Monthly spend is entered in today’s dollars and leaves out anything listed under Fixed Costs &amp; Changes. Annual rate applies only in Fixed rate mode.">?</button>
           </div>
           <div class="control-row">
             <label>Starting capital ($)</label>
@@ -668,6 +708,7 @@
             <label>Monthly spend ($)</label>
             <input type="number" id="monthly" value="4000" oninput="onInputChange()" />
           </div>
+          <p class="mode-note" id="fixed-total-note" style="display:none;margin:-4px 0 14px;"></p>
           <div id="fixed-panel">
             <div class="control-row">
               <label>Annual rate (%)</label>
@@ -675,9 +716,6 @@
                 oninput="document.getElementById('rateVal').textContent=parseFloat(this.value).toFixed(1)+'%';onInputChange()" />
               <span class="range-val" id="rateVal">6.0%</span>
             </div>
-          </div>
-          <div id="seq-panel" style="display:none;">
-            <p class="mode-note">Uses 14 historical annual returns in order, cycling after year 14.</p>
           </div>
           <div id="backtest-panel" style="display:none;">
             <div class="control-row">
@@ -687,11 +725,28 @@
               <span class="range-val" id="btStocksVal">60 / 40</span>
             </div>
             <div class="control-row">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;min-width:100%;">
+                <input type="checkbox" id="bt-tech" onchange="onTechToggle()"
+                  style="width:15px;height:15px;cursor:pointer;accent-color:#38bdf8;" />
+                Tilt stocks toward tech from 1990
+              </label>
+            </div>
+            <div id="tech-panel" style="display:none;margin-bottom:14px;">
+              <div class="control-row">
+                <label for="bt-tech-share">Share of stocks in tech</label>
+                <input type="range" min="5" max="100" step="5" value="25" id="bt-tech-share"
+                  oninput="document.getElementById('btTechVal').textContent=this.value+'%';onInputChange()" />
+                <span class="range-val" id="btTechVal">25%</span>
+              </div>
+              <p class="mode-note">Moves this much of your stocks into the Nasdaq-100 in every year since 1990. Earlier years stay in the S&amp;P 500, which already holds tech at its market size. Picking tech is hindsight: it did best over the whole period but lost 73% from 2000 to 2002. Its dividends aren't included.</p>
+            </div>
+            <div class="control-row">
               <label for="bt-fee">Yearly fees (%)</label>
               <input type="range" min="0" max="2" step="0.05" value="0" id="bt-fee"
                 oninput="document.getElementById('btFeeVal').textContent=parseFloat(this.value).toFixed(2)+'%';onInputChange()" />
               <span class="range-val" id="btFeeVal">0.00%</span>
             </div>
+            <p class="mode-note" id="rand-note" style="display:none;margin-bottom:12px;">Plays years from 1928 on in random order. Each year keeps its own stocks, bonds and inflation, and none comes up twice in a run.</p>
             <p class="mode-note">Stocks are the S&amp;P 500 with dividends, bonds are 10-year US Treasuries, rebalanced yearly. Cash reserve earns each year's 3-month T-bill rate. Taxes aren't included. Returns: <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html" target="_blank" rel="noopener">Aswath Damodaran, NYU Stern</a>. Inflation: US CPI-U.</p>
             <div class="bt-data">
               <div class="mode-note"><span id="bt-range"></span><br><span id="bt-updated"></span></div>
@@ -763,12 +818,29 @@
           </div>
         </section>
 
+        <section class="control-section" data-section="items">
+          <div class="section-header">
+            <div>
+              <div class="section-title">Fixed Costs &amp; Changes</div>
+            </div>
+            <button class="section-help" type="button" aria-label="Fixed costs and changes help" data-tooltip="Fixed cost: a payment such as a mortgage or car loan, added on top of monthly spend. Inflation never raises it and guardrails never cut it. Spending change: raises or lowers monthly spend for a period, in today’s dollars. Income: a pension, rent or part-time work. Income beyond a month’s costs isn’t added to savings. One-time: a single expense or money coming in, in today’s dollars. Dates count from this month.">?</button>
+          </div>
+          <p class="mode-note" id="items-note"></p>
+          <div id="items" style="margin-top:12px;"></div>
+          <div class="item-add">
+            <button type="button" class="reshuffle-btn" onclick="addItem('fixed')">+ Fixed cost</button>
+            <button type="button" class="reshuffle-btn" onclick="addItem('spending')">+ Spending change</button>
+            <button type="button" class="reshuffle-btn" onclick="addItem('income')">+ Income</button>
+            <button type="button" class="reshuffle-btn" onclick="addItem('once')">+ One-time</button>
+          </div>
+        </section>
+
         <section class="control-section" data-section="adjustments">
           <div class="section-header">
             <div>
               <div class="section-title">Adjustments</div>
             </div>
-            <button class="section-help" type="button" aria-label="Adjustments help" data-tooltip="Inflation adjustment increases spending and Social Security each year using the selected annual inflation rate. Spending guardrails compare each year's withdrawal rate, after Social Security, with the first year's: above 120% spending is cut 10%, below 80% it is raised 10%. Cuts never go below 70% of your plan. &quot;Raise spending up to&quot; limits how far raises can go: at 100% you never spend more than planned, but spending can still climb back to plan after a cut.">?</button>
+            <button class="section-help" type="button" aria-label="Adjustments help" data-tooltip="Inflation adjustment increases spending and Social Security each year using the selected annual inflation rate. Spending guardrails compare each year's withdrawal rate, after income, with the first year's: above 120% spending is cut 10%, below 80% it is raised 10%. Cuts never go below 70% of your plan and never touch fixed costs. When a fixed cost ends or income starts, withdrawals drop, so guardrails may raise spending. &quot;Raise spending up to&quot; limits how far raises can go: at 100% you never spend more than planned, but spending can still climb back to plan after a cut.">?</button>
           </div>
           <p class="mode-note" id="bt-inflation-note" style="display:none;">Spending and Social Security follow the actual US inflation of each year.</p>
           <div class="control-row" id="inflation-row" style="margin-bottom:0;">
@@ -807,9 +879,9 @@
         <section class="control-section" id="rand-panel" style="display:none;" data-section="analysis">
           <div class="section-header">
             <div>
-              <div class="section-title" id="analysis-section-title">Historical Reshuffle</div>
+              <div class="section-title" id="analysis-section-title">Reshuffle</div>
             </div>
-            <button class="section-help" id="analysis-help-btn" type="button" aria-label="Analysis help" data-tooltip="Run Analysis performs 500 independent reshuffles of the same 14 historical returns and visualizes the distribution of outcomes. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.">?</button>
+            <button class="section-help" id="analysis-help-btn" type="button" aria-label="Analysis help" data-tooltip="Run Analysis performs 500 independent reshuffles of the market years since 1928 and visualizes the distribution of outcomes. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.">?</button>
           </div>
           <div class="analysis-actions" id="analysis-actions" style="margin-bottom:0;">
             <div class="analysis-action-row">
@@ -841,14 +913,33 @@
       <div class="results-stack">
         <div class="cards" id="cards"></div>
 
+        <section class="chart-wrap compare" id="compare" data-panel="compare" style="display:none;">
+          <div class="panel-head">
+            <div class="panel-title">Compared with your pinned plan (today's dollars)</div>
+            <div class="panel-actions">
+              <button type="button" class="reshuffle-btn bt-clear" onclick="restorePinned()">Go back to pinned</button>
+              <button type="button" class="reshuffle-btn bt-clear" onclick="unpinPlan()">✕ Unpin</button>
+            </div>
+          </div>
+          <div class="compare-changes" id="compare-changes"></div>
+          <table>
+            <thead><tr><th></th><th>Pinned</th><th>Now</th><th>Difference</th></tr></thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </section>
+
         <div class="charts-row">
         <section class="chart-wrap" data-panel="chart">
           <div class="panel-head">
             <div>
               <div class="panel-title">Balance Trajectory<span id="chart-unit"></span></div>
             </div>
-            <button type="button" class="reshuffle-btn bt-clear" id="bt-clear" style="display:none;"
-              title="Go back to the median and percentiles of all start years" onclick="selectBacktestYear(null)"></button>
+            <div class="panel-actions">
+              <button type="button" class="reshuffle-btn bt-clear" id="bt-clear" style="display:none;"
+                title="Go back to the median and percentiles of all start years" onclick="selectBacktestYear(null)"></button>
+              <button type="button" class="reshuffle-btn bt-clear" id="pin-btn"
+                title="Keep this plan on screen while you change the inputs" onclick="pinPlan()">Pin to compare</button>
+            </div>
           </div>
           <div class="chart-area"><canvas id="chart"></canvas></div>
         </section>
@@ -885,12 +976,14 @@
               <thead>
                 <tr>
                   <th style="text-align:left;">Year</th>
-                  <th id="th-seq">Seq yr</th>
+                  <th id="th-seq" style="display:none;">Calendar</th>
                   <th>Return</th>
                   <th id="th-infl" style="display:none;">Inflation</th>
                   <th id="th-gains">Investment gains</th>
                   <th id="th-ss" style="display:none;">SS income</th>
+                  <th id="th-fixed" style="display:none;">Fixed costs</th>
                   <th>Withdrawals</th>
+                  <th id="th-once" style="display:none;">One-time</th>
                   <th>Net change</th>
                   <th>Balance</th>
                   <th id="th-real" style="display:none;">Real value</th>
@@ -909,12 +1002,10 @@
 <div class="guardrail-pop" id="guardrail-pop" aria-hidden="true" hidden></div>
 
 <script>
-const HISTORICAL_RETURN_YEARS = [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
-const ANNUAL_RETURNS = [11.9, 32.9, 16.4, 0.3, 19.0, 26.3, -5.9, 39.8, 30.9, 34.2, -21.0, 36.1, 27.8, 28.9].map(r => r / 100);
-
-// US history for Backtest mode, in percent: [year, stocks, bonds, T-bills, inflation]
+// US history for Backtest and Reshuffle, in percent: [year, stocks, bonds, T-bills, inflation, tech from 1990]
 // Stocks = S&P 500 incl. dividends, bonds = 10-year Treasury, T-bills = 3-month average rate.
-// Returns: Aswath Damodaran, NYU Stern (histretSP). Inflation: CPI-U, December to December.
+// Tech = Nasdaq-100 price change, without dividends.
+// Returns: Aswath Damodaran, NYU Stern (histretSP). Inflation: CPI-U, December to December. Tech: FRED (NASDAQ100).
 // scripts/update-history.mjs adds each finished year between the two markers every January.
 const HISTORY_UPDATED = '2026-12-21'; // the day the newest year was added; set by the script
 const HISTORY = [
@@ -934,19 +1025,19 @@ const HISTORY = [
   [1976,23.83,15.98,4.98,4.9], [1977,-6.98,1.29,5.26,6.7], [1978,6.51,-0.78,7.18,9], [1979,18.52,0.67,10.05,13.3],
   [1980,31.74,-2.99,11.39,12.5], [1981,-4.7,8.2,14.04,8.9], [1982,20.42,32.81,11.09,3.8], [1983,22.34,3.2,8.95,3.8],
   [1984,6.15,13.73,9.92,3.9], [1985,31.24,25.71,7.72,3.8], [1986,18.49,24.28,6.15,1.1], [1987,5.81,-4.96,5.96,4.4],
-  [1988,16.54,8.22,6.89,4.4], [1989,31.48,17.69,8.39,4.6], [1990,-3.06,6.24,7.75,6.1], [1991,30.23,15,5.54,3.1],
-  [1992,7.49,9.36,3.51,2.9], [1993,9.97,14.21,3.07,2.7], [1994,1.33,-8.04,4.37,2.7], [1995,37.2,23.48,5.66,2.5],
-  [1996,22.68,1.43,5.15,3.3], [1997,33.1,9.94,5.2,1.7], [1998,28.34,14.92,4.91,1.6], [1999,20.89,-8.25,4.78,2.7],
-  [2000,-9.03,16.66,6,3.4], [2001,-11.85,5.57,3.48,1.6], [2002,-21.97,15.12,1.64,2.4], [2003,28.36,0.38,1.03,1.9],
-  [2004,10.74,4.49,1.4,3.3], [2005,4.83,2.87,3.22,3.4], [2006,15.61,1.96,4.85,2.5], [2007,5.48,10.21,4.48,4.1],
-  [2008,-36.55,20.1,1.4,0.1], [2009,25.94,-11.12,0.15,2.7], [2010,14.82,8.46,0.14,1.5], [2011,2.1,16.04,0.05,3],
-  [2012,15.89,2.97,0.09,1.7], [2013,32.15,-9.1,0.06,1.5], [2014,13.52,10.75,0.03,0.8], [2015,1.38,1.28,0.05,0.7],
-  [2016,11.77,0.69,0.32,2.1], [2017,21.61,2.8,0.95,2.1], [2018,-4.23,-0.02,1.97,1.9], [2019,31.21,9.64,2.11,2.3],
-  [2020,18.02,11.33,0.36,1.4], [2021,28.47,-4.42,0.04,7], [2022,-18.04,-17.83,2.09,6.5], [2023,26.06,3.88,5.28,3.4],
-  [2024,24.88,-1.64,5.18,2.9], [2025,17.78,7.8,4.21,2.7]
+  [1988,16.54,8.22,6.89,4.4], [1989,31.48,17.69,8.39,4.6], [1990,-3.06,6.24,7.75,6.1,-10.41], [1991,30.23,15,5.54,3.1,64.99],
+  [1992,7.49,9.36,3.51,2.9,8.86], [1993,9.97,14.21,3.07,2.7,10.57], [1994,1.33,-8.04,4.37,2.7,1.5], [1995,37.2,23.48,5.66,2.5,42.54],
+  [1996,22.68,1.43,5.15,3.3,42.54], [1997,33.1,9.94,5.2,1.7,20.63], [1998,28.34,14.92,4.91,1.6,85.31], [1999,20.89,-8.25,4.78,2.7,101.95],
+  [2000,-9.03,16.66,6,3.4,-36.84], [2001,-11.85,5.57,3.48,1.6,-32.65], [2002,-21.97,15.12,1.64,2.4,-37.59], [2003,28.36,0.38,1.03,1.9,48.23],
+  [2004,10.74,4.49,1.4,3.3,11.05], [2005,4.83,2.87,3.22,3.4,1.54], [2006,15.61,1.96,4.85,2.5,6.79], [2007,5.48,10.21,4.48,4.1,18.67],
+  [2008,-36.55,20.1,1.4,0.1,-41.89], [2009,25.94,-11.12,0.15,2.7,53.54], [2010,14.82,8.46,0.14,1.5,19.22], [2011,2.1,16.04,0.05,3,2.7],
+  [2012,15.89,2.97,0.09,1.7,16.82], [2013,32.15,-9.1,0.06,1.5,34.99], [2014,13.52,10.75,0.03,0.8,17.94], [2015,1.38,1.28,0.05,0.7,8.43],
+  [2016,11.77,0.69,0.32,2.1,5.89], [2017,21.61,2.8,0.95,2.1,31.52], [2018,-4.23,-0.02,1.97,1.9,-1.04], [2019,31.21,9.64,2.11,2.3,37.96],
+  [2020,18.02,11.33,0.36,1.4,47.58], [2021,28.47,-4.42,0.04,7,26.63], [2022,-18.04,-17.83,2.09,6.5,-32.97], [2023,26.06,3.88,5.28,3.4,53.81],
+  [2024,24.88,-1.64,5.18,2.9,24.88], [2025,17.78,7.8,4.21,2.7,20.17]
 // HISTORY-DATA-END
-].map(([year, stocks, bonds, bills, infl]) =>
-  ({ year, stocks: stocks / 100, bonds: bonds / 100, bills: bills / 100, infl: infl / 100 }));
+].map(([year, stocks, bonds, bills, infl, tech]) =>
+  ({ year, stocks: stocks / 100, bonds: bonds / 100, bills: bills / 100, infl: infl / 100, tech: tech === undefined ? null : tech / 100 }));
 
 let MAX_YEARS = 30;
 const FULL_YEARS = 40; // MC always simulates to full horizon; display trims to MAX_YEARS
@@ -954,7 +1045,11 @@ const GUARDRAIL_FLOOR = 0.7; // guardrails never cut spending below this share o
 let mode = 'fixed';
 let chartInstance = null;
 let scatterInstance = null;
-let shuffledSequence = [];
+let pathSeed = 0;      // picks the random return path in Reshuffle and Monte Carlo
+let items = [];        // fixed costs, spending changes, income and one-time amounts
+let pinned = null;     // the plan being compared against: { inputs, items }
+let pinnedLine = null; // its balances, for the chart
+let restoring = false; // true while saved inputs are put back, so that results are worked out only once
 
 // MC analysis state
 let mcRuns = [];
@@ -966,35 +1061,38 @@ let btYear = null; // start year being inspected in Backtest mode; null = overvi
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 
-function shuffleArray(arr) {
+// The same seed always gives the same path, so a pinned plan can be run through identical markets
+function newSeed() { return Math.floor(Math.random() * 2 ** 32); }
+function seededRandom(seed) { // mulberry32
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleArray(arr, random) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
 }
 
-function buildFullRandomSequence(years = MAX_YEARS) {
-  const seq = [];
-  while (seq.length < years) {
-    seq.push(...shuffleArray(ANNUAL_RETURNS.map((r, i) => ({ r, origIdx: i + 1 }))));
-  }
-  return seq.slice(0, years);
-}
-
-function sampleNormalAnnualReturns(mean, volatility, years, meanRevCoeff = 0, maxLoss = 0.999, maxGain = 9.999) {
+function sampleNormalAnnualReturns({ mean, volatility, meanRev, maxLoss, maxGain }, years, random) {
   const results = [];
   let prevReturn = mean;
   for (let i = 0; i < years; i++) {
     let u, v, s;
     do {
-      u = Math.random() * 2 - 1;
-      v = Math.random() * 2 - 1;
+      u = random() * 2 - 1;
+      v = random() * 2 - 1;
       s = u * u + v * v;
     } while (s >= 1 || s === 0);
     const z = u * Math.sqrt(-2 * Math.log(s) / s);
-    const adjustedMean = mean + meanRevCoeff * (mean - prevReturn);
+    const adjustedMean = mean + meanRev * (mean - prevReturn);
     const r = Math.min(maxGain, Math.max(-maxLoss, adjustedMean + volatility * z));
     results.push(r);
     prevReturn = r;
@@ -1002,32 +1100,47 @@ function sampleNormalAnnualReturns(mean, volatility, years, meanRevCoeff = 0, ma
   return results;
 }
 
-function buildFullMCSequence() {
-  const mean    = parseFloat(document.getElementById('mc-mean-return').value) / 100;
-  const vol     = parseFloat(document.getElementById('mc-volatility').value)  / 100;
-  const meanRev = parseFloat(document.getElementById('mc-mean-rev').value);
-  const maxLoss = parseFloat(document.getElementById('mc-max-loss').value)    / 100;
-  const maxGain = parseFloat(document.getElementById('mc-max-gain').value)    / 100;
-  return sampleNormalAnnualReturns(mean, vol, FULL_YEARS, meanRev, maxLoss, maxGain).map(r => ({ r, origIdx: null }));
+// Yearly returns for the current mode. Always the full horizon, so that lengthening it reveals more of the same path.
+function returnPath(plan, seed) {
+  if (mode === 'fixed') return Array.from({ length: FULL_YEARS }, () => ({ r: plan.fixedRate, origIdx: null }));
+  const random = seededRandom(seed);
+  return mode === 'mc'
+    ? sampleNormalAnnualReturns(plan.mc, FULL_YEARS, random).map(r => ({ r, origIdx: null }))
+    : shuffleArray(HISTORY, random).slice(0, FULL_YEARS).map(h => marketYear(plan, h));
 }
 
+// One real year as this plan's portfolio lived it
+function marketYear(plan, h) {
+  const stocks = h.tech === null ? h.stocks : (1 - plan.techTilt) * h.stocks + plan.techTilt * h.tech;
+  return { r: (1 + plan.stocks * stocks + (1 - plan.stocks) * h.bonds) * (1 - plan.fee) - 1, origIdx: h.year, infl: h.infl, cash: h.bills };
+}
+
+// Reshuffle and Backtest take returns, inflation and cash rates from real years, and show today's dollars
+function usesHistory() { return mode === 'rand' || mode === 'backtest'; }
+
+// A plan's run through the path picked by `seed`, as the current mode shows it
+function runPath(plan, seed, years = MAX_YEARS) {
+  const run = simulatePlan(plan, returnPath(plan, seed), years);
+  return usesHistory() ? inTodaysDollars(run) : run;
+}
+
+const MC_PRESETS = { equity: [10, 17], balanced: [8, 12], aggressive: [12, 20], stress: [10, 28] };
+
 function applyMCPreset(preset) {
-  ['equity','balanced','aggressive','stress'].forEach(id =>
-    document.getElementById('mc-preset-' + id).classList.toggle('active', id === preset)
-  );
-  const meanInput = document.getElementById('mc-mean-return');
-  const volInput  = document.getElementById('mc-volatility');
-  const presets = { equity: [10, 17], balanced: [8, 12], aggressive: [19, 21], stress: [10, 28] };
-  const [mean, vol] = presets[preset];
-  meanInput.value = mean; volInput.value = vol;
+  const [mean, vol] = MC_PRESETS[preset];
+  document.getElementById('mc-mean-return').value = mean;
+  document.getElementById('mc-volatility').value = vol;
   document.getElementById('mcMeanVal').textContent = mean.toFixed(1) + '%';
   document.getElementById('mcVolatilityVal').textContent = vol.toFixed(1) + '%';
   onMCParamChange();
 }
 
 function onMCParamChange() {
+  const mean = parseFloat(document.getElementById('mc-mean-return').value);
+  const vol  = parseFloat(document.getElementById('mc-volatility').value);
+  Object.entries(MC_PRESETS).forEach(([id, [m, v]]) =>
+    document.getElementById('mc-preset-' + id).classList.toggle('active', m === mean && v === vol));
   if (mcAnalysisActive) resetAnalysis();
-  shuffledSequence = buildFullMCSequence();
   calculate();
 }
 
@@ -1051,6 +1164,12 @@ function gainsCard(total) {
   return `<div class="card"><div class="card-label">Investment gains</div><div class="card-value ${total < 0 ? 'red' : 'blue'}">${fmtD(total)}</div></div>`;
 }
 
+function incomeCard(plan, total, sub = '') {
+  if (!plan.hasIncome) return '';
+  return `<div class="card"><div class="card-label">${plan.hasOtherIncome ? 'Income received' : 'SS received'}</div><div class="card-value">${fmtD(total)}</div>` +
+    `${sub ? `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${sub}</div>` : ''}</div>`;
+}
+
 // Backtest runs are identified by start year, simulated runs by number
 function runNoun()   { return mode === 'backtest' ? 'start years' : 'runs'; }
 function runName(i)  { return mode === 'backtest' ? `${mcRuns[i].startYear} start` : `Run #${i + 1}`; }
@@ -1063,8 +1182,384 @@ function yearTitle(y, row) {
   }
   const calendar = new Date().getFullYear() + y;
   if (y === 0) return `${calendar} · start`;
-  const source = row && row.seqYr ? ` · ${HISTORICAL_RETURN_YEARS[row.seqYr - 1]} returns` : '';
+  const source = row && row.seqYr ? ` · ${row.seqYr} returns` : '';
   return `${calendar} · year ${y}${source}`;
+}
+
+// ─── The plan ────────────────────────────────────────────────────────────────
+
+// Every input that belongs to a plan. Mode and horizon are kept apart: they are ways of looking at one.
+const PLAN_INPUTS = ['capital', 'cash-reserve', 'cash-rate', 'monthly', 'rate', 'bt-stocks', 'bt-tech', 'bt-tech-share', 'bt-fee',
+  'mc-mean-return', 'mc-volatility', 'mc-mean-rev', 'mc-max-loss', 'mc-max-gain', 'ss-amount', 'ss-delay',
+  'inflation-toggle', 'inflation-rate', 'guardrails-toggle', 'raise-limit'];
+
+function readInputs() {
+  return Object.fromEntries(PLAN_INPUTS.map(id => {
+    const el = document.getElementById(id);
+    return [id, el.type === 'checkbox' ? el.checked : el.value];
+  }));
+}
+
+function defaultInputs() {
+  return Object.fromEntries(PLAN_INPUTS.map(id => {
+    const el = document.getElementById(id);
+    return [id, el.type === 'checkbox' ? el.defaultChecked
+      : el.tagName === 'SELECT' ? [...el.options].find(o => o.defaultSelected).value : el.defaultValue];
+  }));
+}
+
+// Puts values back and lets each input update its own label. Working out the results is left to the caller.
+function applyInputs(inputs) {
+  const defaults = defaultInputs();
+  restoring = true;
+  Object.entries({ ...defaults, ...inputs }).forEach(([id, value]) => {
+    if (!PLAN_INPUTS.includes(id)) return;
+    const el = document.getElementById(id);
+    if (el.type === 'checkbox') el.checked = value === true;
+    else el.value = value;
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.value = defaults[id];
+    el.dispatchEvent(new Event(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input'));
+  });
+  restoring = false;
+}
+
+// Everything the simulation needs, as plain numbers
+function buildPlan(inputs, list) {
+  const num = id => parseFloat(inputs[id]) || 0;
+  const has = values => values.some(v => v !== 0);
+  const schedule = buildSchedule(list);
+  const plan = {
+    capital: num('capital'), cashReserve: num('cash-reserve'), cashRate: num('cash-rate') / 100, monthly: num('monthly'),
+    ssAmount: num('ss-amount'), ssDelay: num('ss-delay'),
+    fixedRate: num('rate') / 100, stocks: num('bt-stocks') / 100, fee: num('bt-fee') / 100,
+    techTilt: inputs['bt-tech'] === true ? num('bt-tech-share') / 100 : 0, // share of stocks
+    mc: { mean: num('mc-mean-return') / 100, volatility: num('mc-volatility') / 100, meanRev: num('mc-mean-rev'),
+      maxLoss: num('mc-max-loss') / 100, maxGain: num('mc-max-gain') / 100 },
+    // The history modes take inflation from each year
+    inflationRate: !usesHistory() && inputs['inflation-toggle'] ? num('inflation-rate') / 100 : 0,
+    guardrailsOn: inputs['guardrails-toggle'] === true,
+    // Highest share of the plan that guardrail raises may reach; the slider's last stop means no limit
+    raiseLimit: num('raise-limit') >= parseFloat(document.getElementById('raise-limit').max) ? Infinity : num('raise-limit') / 100,
+    schedule, hasFixed: has(schedule.fixed), hasOneTime: has(schedule.oneTime),
+    hasOtherIncome: has(schedule.incomeReal) || has(schedule.incomeFlat),
+  };
+  plan.savings     = plan.capital + plan.cashReserve;
+  plan.hasIncome   = plan.ssAmount > 0 || plan.hasOtherIncome;
+  plan.hasSpending = plan.monthly > 0 || (plan.monthly === 0 && (plan.hasFixed || has(schedule.spending)));
+  return plan;
+}
+
+function currentPlan() { return buildPlan(readInputs(), items); }
+
+// ─── Saving in this browser ──────────────────────────────────────────────────
+
+const STORAGE_KEY = 'savings-duration-calculator';
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode, horizon: MAX_YEARS, inputs: readInputs(), items, pinned }));
+  } catch { /* storage is off or full: the app still works, it just won't remember */ }
+}
+
+function loadState() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { /* unreadable: start from the defaults */ }
+  applyState(saved || {});
+}
+
+function applyState(saved) {
+  items  = cleanItems(saved.items);
+  pinned = saved.pinned && saved.pinned.inputs ? { inputs: saved.pinned.inputs, items: cleanItems(saved.pinned.items) } : null;
+  applyInputs(saved.inputs);
+  renderItems();
+  restoring = true; // setMode works out the results, once
+  setHorizon([10, 15, 20, 25, 30, 40].includes(saved.horizon) ? saved.horizon : 30);
+  restoring = false;
+  setMode(['fixed', 'rand', 'mc', 'backtest'].includes(saved.mode) ? saved.mode : 'fixed');
+}
+
+function startOver() {
+  if (confirm('Clear all inputs, including fixed costs and the pinned plan, and go back to the defaults?')) applyState({});
+}
+
+// ─── Fixed costs & changes ───────────────────────────────────────────────────
+
+const ITEM_KINDS = {
+  fixed:    { title: 'Fixed cost',      example: 'Mortgage',    from: 'Starts', until: 'Last payment' },
+  spending: { title: 'Spending change', example: 'Travel less', from: 'Starts', until: 'Last month' },
+  income:   { title: 'Income',          example: 'Pension',     from: 'Starts', until: 'Last month' },
+  once:     { title: 'One-time',        example: 'New roof',    from: 'When' },
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// Copies items, dropping anything in saved data that isn't usable
+function cleanItems(list) {
+  const date = d => d && Number.isInteger(d.year) && MONTHS[d.month] ? { year: d.year, month: d.month } : null;
+  return (Array.isArray(list) ? list : [])
+    .filter(i => i && ITEM_KINDS[i.kind] && Number.isInteger(i.id) && (i.kind !== 'once' || date(i.from)))
+    .map(i => ({
+      id: i.id, kind: i.kind, name: String(i.name || ''), amount: parseFloat(i.amount) || 0,
+      from: date(i.from), until: date(i.until), rises: i.rises === true, incoming: i.incoming === true,
+    }));
+}
+
+// First and last month of an item, counting this month as 0
+function itemMonths(item) {
+  const now = new Date();
+  const at  = d => d.year * 12 + d.month - (now.getFullYear() * 12 + now.getMonth());
+  const start = item.from ? at(item.from) : 0;
+  if (item.kind === 'once') return { start, end: start };
+  return { start: Math.max(0, start), end: item.until ? at(item.until) : Infinity };
+}
+
+// Month-by-month totals of all items. Fixed costs and flat income are in the dollars actually paid;
+// the rest is in today's dollars and rises with inflation.
+function buildSchedule(list) {
+  const length = FULL_YEARS * 12, months = () => new Array(length).fill(0);
+  const schedule = { spending: months(), fixed: months(), incomeReal: months(), incomeFlat: months(), oneTime: months() };
+  list.forEach(item => {
+    const { start, end } = itemMonths(item);
+    const amount = item.kind === 'spending' ? item.amount : Math.max(0, item.amount);
+    const [into, value] =
+      item.kind === 'income' ? [item.rises ? schedule.incomeReal : schedule.incomeFlat, amount]
+      : item.kind === 'once' ? [schedule.oneTime, item.incoming ? amount : -amount]
+      : [schedule[item.kind], amount];
+    for (let m = Math.max(0, start); m <= Math.min(end, length - 1); m++) into[m] += value;
+  });
+  return schedule;
+}
+
+function addItem(kind) {
+  const all  = [...items, ...(pinned ? pinned.items : [])]; // ids tie an item to its pinned version
+  const id   = Math.max(0, ...all.map(i => i.id)) + 1;
+  const from = kind === 'once' ? { year: new Date().getFullYear() + 1, month: 0 } : null;
+  items.push({ id, kind, name: '', amount: 0, from, until: null, rises: false, incoming: false });
+  renderItems();
+  onInputChange();
+  document.querySelector(`.item[data-id="${id}"] [data-field="name"]`).focus();
+}
+
+function removeItem(id) {
+  items = items.filter(i => i.id !== id);
+  renderItems();
+  onInputChange();
+}
+
+function itemName(item) { return item.name.trim() || ITEM_KINDS[item.kind].title; }
+
+function renderItems() {
+  const thisYear = new Date().getFullYear();
+  const option = (value, text, on) => `<option value="${value}"${on ? ' selected' : ''}>${text}</option>`;
+  const dateRow = (item, field, label, none) => {
+    const value = item[field];
+    const years = Array.from({ length: FULL_YEARS + 1 }, (_, i) => thisYear + i);
+    if (value && !years.includes(value.year)) years.unshift(value.year); // saved a while ago
+    return `<div class="control-row"><label>${label}</label><div class="item-date">
+      <select class="finder-select" data-field="${field}" data-part="month" aria-label="${label}: month"${value ? '' : ' hidden'}>
+        ${MONTHS.map((m, i) => option(i, m, value && value.month === i)).join('')}</select>
+      <select class="finder-select" data-field="${field}" data-part="year" aria-label="${label}: year">
+        ${none ? option('', none, !value) : ''}${years.map(y => option(y, y, value && value.year === y)).join('')}</select>
+    </div></div>`;
+  };
+  document.getElementById('items').innerHTML = items.map(item => {
+    const kind = ITEM_KINDS[item.kind], isSpending = item.kind === 'spending';
+    const amountLabel = item.kind === 'once' ? 'Amount ($)' : isSpending ? '+ or − $/mo' : 'Per month ($)';
+    return `<div class="item" data-id="${item.id}">
+      <div class="item-head"><span class="item-kind">${kind.title}</span>
+        <button type="button" class="item-remove" aria-label="Remove ${escapeHtml(itemName(item))}" onclick="removeItem(${item.id})">✕</button></div>
+      <input type="text" data-field="name" maxlength="40" value="${escapeHtml(item.name)}" placeholder="${kind.example}" aria-label="Name" />
+      <div class="control-row"><label for="item-${item.id}-amount">${amountLabel}</label>
+        <input type="number" id="item-${item.id}-amount" data-field="amount"${isSpending ? '' : ' min="0"'}
+          value="${item.amount || ''}" placeholder="${isSpending ? '-500' : '0'}" /></div>
+      ${item.kind === 'once' ? `<div class="control-row"><label for="item-${item.id}-dir">Money</label>
+        <select class="finder-select" id="item-${item.id}-dir" data-field="incoming">
+          ${option('', 'Going out', !item.incoming)}${option('1', 'Coming in', item.incoming)}</select></div>` : ''}
+      ${dateRow(item, 'from', kind.from, item.kind === 'once' ? '' : 'Now')}
+      ${kind.until ? dateRow(item, 'until', kind.until, 'No end') : ''}
+      ${item.kind === 'income' ? `<div class="control-row"><label class="check-label">
+        <input type="checkbox" data-field="rises"${item.rises ? ' checked' : ''} />Rises with inflation</label></div>` : ''}
+      <p class="mode-note item-note"></p>
+    </div>`;
+  }).join('');
+}
+
+// Edits go straight into the item, so the field being typed in is never redrawn
+function initItems() {
+  document.getElementById('items').addEventListener('input', e => {
+    const box = e.target.closest('.item'), field = e.target.dataset.field;
+    const item = box && items.find(i => i.id === Number(box.dataset.id));
+    if (!item || !field) return;
+    if (field === 'name') {
+      item.name = e.target.value;
+      box.querySelector('.item-remove').setAttribute('aria-label', `Remove ${itemName(item)}`);
+    }
+    else if (field === 'amount') item.amount = parseFloat(e.target.value) || 0;
+    else if (field === 'incoming') item.incoming = e.target.value === '1';
+    else if (field === 'rises') item.rises = e.target.checked;
+    else {
+      const part = name => box.querySelector(`[data-field="${field}"][data-part="${name}"]`);
+      const year = part('year').value;
+      if (year && !item[field]) part('month').value = field === 'until' ? 11 : 0; // just switched from "Now" or "No end"
+      item[field] = year ? { year: Number(year), month: Number(part('month').value) } : null;
+      part('month').hidden = !year;
+    }
+    onInputChange();
+  });
+}
+
+// Says where each item falls in the plan, and points out dates that leave it out
+function showItemNotes(plan) {
+  const year = m => Math.floor(m / 12) + 1;
+  items.forEach(item => {
+    const { start, end } = itemMonths(item), horizon = MAX_YEARS * 12;
+    const problem =
+      end < 0            ? (item.kind === 'once' ? 'Already in the past, so it isn\'t counted.' : 'Already over, so it isn\'t counted.')
+      : end < start      ? 'Ends before it starts, so it isn\'t counted.'
+      : start >= horizon ? `After the ${MAX_YEARS}-year horizon, so it isn't counted.`
+      : '';
+    const note = document.querySelector(`.item[data-id="${item.id}"] .item-note`);
+    note.classList.toggle('warn', problem !== '');
+    note.textContent = problem || (item.kind === 'once' ? `In year ${year(start)}.`
+      : `${start === 0 ? 'From now' : `From year ${year(start)}`}${end >= horizon ? ' for the rest of the plan.' : ` until year ${year(end)}.`}`);
+  });
+
+  const flat = !usesHistory() && plan.inflationRate === 0;
+  document.getElementById('items-note').textContent = !items.length
+    ? 'Add a mortgage, car loan, pension or one-off expense, each with its own dates.'
+    : plan.hasFixed && flat ? 'Inflation adjustment is off, so fixed costs and other spending both stay flat. Turn it on below to see the difference.' : '';
+
+  const fixedNow = plan.schedule.fixed[0], total = document.getElementById('fixed-total-note');
+  total.style.display = plan.hasFixed ? '' : 'none';
+  total.textContent = fixedNow > 0
+    ? `Plus ${fmtD(fixedNow)} a month in fixed costs, so ${fmtD(Math.max(0, plan.monthly + plan.schedule.spending[0]) + fixedNow)} in all right now.`
+    : 'Plus the fixed costs listed below, once they start.';
+}
+
+// ─── Comparing with a pinned plan ────────────────────────────────────────────
+
+function pinPlan() {
+  pinned = { inputs: readInputs(), items: cleanItems(items) };
+  refreshComparison();
+}
+
+function unpinPlan() {
+  pinned = null;
+  refreshComparison();
+}
+
+// Redraws what is on screen without throwing away an analysis or the run being viewed
+function refreshComparison() {
+  saveState();
+  if (viewingRunIdx !== null && mode !== 'backtest') loadRun(viewingRunIdx);
+  else calculate();
+}
+
+function restorePinned() {
+  items = cleanItems(pinned.items);
+  applyInputs(pinned.inputs);
+  renderItems();
+  onInputChange();
+}
+
+function itemSummary(item) {
+  const when = d => `${MONTHS[d.month]} ${d.year}`;
+  if (item.kind === 'once') return `${itemName(item)} ${item.incoming ? '+' : '−'}${fmtD(Math.abs(item.amount))} in ${when(item.from)}`;
+  const sign = item.kind === 'income' || (item.kind === 'spending' && item.amount > 0) ? '+' : '';
+  return `${itemName(item)} ${sign}${fmtD(item.amount)}/mo${item.from ? ` from ${when(item.from)}` : ''}${item.until ? ` until ${when(item.until)}` : ''}` +
+    (item.rises ? ', rising with inflation' : '');
+}
+
+// The inputs that matter in this mode, in words
+function planFacts(p) {
+  const pct = (n, places = 1) => `${(n * 100).toFixed(places)}%`;
+  return [
+    ['Starting capital', fmtD(p.capital)],
+    ['Cash reserve', fmtD(p.cashReserve)],
+    ['Monthly spend', fmtD(p.monthly)],
+    ['Social Security', p.ssAmount > 0 ? `${fmtD(p.ssAmount)}/mo ${p.ssDelay > 0 ? `in ${p.ssDelay} mo` : 'now'}` : 'none'],
+    ['Guardrails', !p.guardrailsOn ? 'off' : p.raiseLimit === Infinity ? 'on' : `on, raises up to ${pct(p.raiseLimit, 0)}`],
+    ...(usesHistory()
+      ? [['Stocks / bonds', `${Math.round(p.stocks * 100)} / ${Math.round(100 - p.stocks * 100)}`],
+        ['Tech tilt', p.techTilt > 0 ? `${pct(p.techTilt, 0)} of stocks` : 'off'], ['Yearly fees', pct(p.fee, 2)]]
+      : [['Cash interest', pct(p.cashRate, 0)], ['Inflation', p.inflationRate > 0 ? pct(p.inflationRate) : 'off']]),
+    ...(mode === 'fixed' ? [['Annual rate', pct(p.fixedRate)]] : []),
+    ...(mode === 'mc' ? [['Expected return', pct(p.mc.mean)], ['Volatility', pct(p.mc.volatility)], ['Mean reversion', p.mc.meanRev.toFixed(2)],
+      ['Max annual loss', pct(p.mc.maxLoss, 0)], ['Max annual gain', pct(p.mc.maxGain, 0)]] : []),
+  ];
+}
+
+function planChanges(before, now) {
+  const old = planFacts(before);
+  const changes = planFacts(now).flatMap(([label, text], i) => text === old[i][1] ? [] : [`${label}: ${old[i][1]} → ${text}`]);
+  pinned.items.forEach(was => {
+    const is = items.find(i => i.id === was.id);
+    if (!is) changes.push(`Removed: ${itemSummary(was)}`);
+    else if (itemSummary(is) !== itemSummary(was)) changes.push(`${itemSummary(was)} → ${itemSummary(is)}`);
+  });
+  items.filter(i => !pinned.items.some(was => was.id === i.id)).forEach(i => changes.push(`Added: ${itemSummary(i)}`));
+  return changes;
+}
+
+// Headline results over `years`, all in today's dollars: one run's own figures, or the middle of many
+function planResults(plan, runs, many, years) {
+  const rows     = r => r.yearRows.slice(0, years);
+  const finals   = runs.map(r => { const row = r.yearRows[years - 1]; return row ? Math.round(row.balance / row.deflator) : 0; });
+  const averages = runs.map(r => rows(r).reduce((sum, row) => sum + row.spendReal, 0) / Math.max(1, rows(r).length));
+  const outYears = runs.filter(r => r.depleted && r.depletedYear <= years).map(r => r.depletedYear);
+  return {
+    total: runs.length, lasted: runs.length - outYears.length,
+    firstOut: outYears.length ? Math.min(...outYears) : null,
+    final: many ? percentile(finals, 50) : finals[0],
+    weak: percentile(finals, 10),
+    spend: many ? percentile(averages, 50) : averages[0],
+    lowest: runs.reduce((low, r) => Math.min(low, ...rows(r).map(row => row.planShare)), 1),
+  };
+}
+
+// Runs the pinned plan through the same markets as the runs on screen, and shows both side by side
+function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YEARS } = {}) {
+  document.getElementById('compare').style.display = pinned ? '' : 'none';
+  document.getElementById('pin-btn').style.display = pinned ? 'none' : '';
+  pinnedLine = null;
+  if (!pinned) return;
+
+  const pinnedPlan = buildPlan(pinned.inputs, pinned.items);
+  const pinnedRuns = runPinned(pinnedPlan);
+  pinnedLine = Array.from({ length: years + 1 }, (_, y) =>
+    many ? Math.round(percentile(pinnedRuns.map(r => r.balData[y]), 50)) : pinnedRuns[0].balData[y]);
+
+  const was = planResults(pinnedPlan, pinnedRuns, many, years), now = planResults(plan, runs, many, years);
+  const signed = (n, text) => n === 0 ? '<span class="muted">same</span>'
+    : `<span class="${n > 0 ? 'green' : 'red'}">${n > 0 ? '+' : '−'}${text(Math.abs(n))}</span>`;
+  const money  = (label, key, suffix = '') =>
+    [label, fmtD(was[key]) + suffix, fmtD(now[key]) + suffix, signed(Math.round(now[key]) - Math.round(was[key]), fmtD)];
+  const share  = r => Math.round(r.lasted / r.total * 100), lowest = r => Math.round(r.lowest * 100);
+  const lasted = mode === 'backtest'
+    ? [`${was.lasted} of ${was.total}`, `${now.lasted} of ${now.total}`, signed(now.lasted - was.lasted, n => `${n}`)]
+    : [`${share(was)}%`, `${share(now)}%`, signed(share(now) - share(was), n => `${n} pts`)];
+  const soFar  = years < MAX_YEARS; // a newer Backtest start
+  const runOut = r => r.firstOut === null ? (many ? 'None' : soFar ? 'Still going' : `Lasts ${years} yrs`) : `${many ? 'Yr' : 'Runs out yr'} ${r.firstOut}`;
+  const later  = was.firstOut === now.firstOut ? signed(0)
+    : now.firstOut === null ? '<span class="green">better</span>'
+    : was.firstOut === null ? '<span class="red">worse</span>'
+    : signed(now.firstOut - was.firstOut, yearCount);
+  const usesGuardrails = plan.guardrailsOn || pinnedPlan.guardrailsOn, anyFixed = plan.hasFixed || pinnedPlan.hasFixed;
+  const table = [
+    ...(many ? [[`Lasted ${years} years`, ...lasted]] : []),
+    [many ? 'Earliest run-out' : 'Outcome', runOut(was), runOut(now), later],
+    money(many ? 'Median final balance' : soFar ? `Balance after ${yearCount(years)}` : 'Final balance', 'final'),
+    ...(many ? [money('Weak-case final balance (10th percentile)', 'weak')] : []),
+    money(`${many ? 'Typical' : 'Average'} spending while money lasts${anyFixed ? ', with fixed costs' : ''}`, 'spend', ' / mo'),
+    ...(usesGuardrails ? [['Lowest spending, as a share of plan', `${lowest(was)}%`, `${lowest(now)}%`, signed(lowest(now) - lowest(was), n => `${n} pts`)]] : []),
+  ];
+  document.getElementById('compare-tbody').innerHTML = table.map(cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+  const changes = planChanges(pinnedPlan, plan);
+  document.getElementById('compare-changes').innerHTML = changes.length
+    ? changes.map(c => `<span>${escapeHtml(c)}</span>`).join('')
+    : '<p class="mode-note">Nothing has changed yet. Edit any input to see the difference here and on the chart.</p>';
 }
 
 // ─── Input / mode handlers ───────────────────────────────────────────────────
@@ -1080,56 +1575,40 @@ function onInflationToggle() {
   onInputChange();
 }
 
+function onTechToggle() {
+  document.getElementById('tech-panel').style.display = document.getElementById('bt-tech').checked ? '' : 'none';
+  onInputChange();
+}
+
 function onGuardrailsToggle() {
   const on = document.getElementById('guardrails-toggle').checked;
   document.getElementById('guardrails-panel').style.display = on ? '' : 'none';
   onInputChange();
 }
 
-// Highest share of the plan that guardrail raises may reach; the slider's last stop means no limit
-function raiseLimitInput() {
-  const slider = document.getElementById('raise-limit');
-  return slider.value === slider.max ? Infinity : parseFloat(slider.value) / 100;
-}
-
-function showRaiseLimit() {
-  const limit   = raiseLimitInput();
-  const monthly = parseFloat(document.getElementById('monthly').value) || 0;
-  const text    = limit === Infinity ? 'No limit' : `${Math.round(limit * 100)}%`;
+function showRaiseLimit(plan) {
+  const { raiseLimit: limit, monthly } = plan;
+  const text  = limit === Infinity ? 'No limit' : `${Math.round(limit * 100)}%`;
+  const extra = plan.hasFixed ? ', plus fixed costs' : '';
   document.getElementById('raiseLimitVal').textContent = text;
   document.getElementById('raise-limit').setAttribute('aria-valuetext', limit === Infinity ? text : `${text} of plan`);
   document.getElementById('raise-limit-note').textContent =
     limit === Infinity ? 'Good years can keep raising spending above your plan.'
-    : limit === 1      ? `Never above your plan of ${fmtD(monthly)} a month, before inflation. Spending can still climb back to it after a cut.`
-    : `At most ${fmtD(limit * monthly)} a month, before inflation.`;
+    : limit === 1      ? `Never above your plan of ${fmtD(monthly)} a month, before inflation${extra}. Spending can still climb back to it after a cut.`
+    : `At most ${fmtD(limit * monthly)} a month, before inflation${extra}.`;
 }
 
 function reshuffle() {
-  // Always draw the full horizon so that lengthening it later reveals more of the same path
-  shuffledSequence = mode === 'mc' ? buildFullMCSequence() : buildFullRandomSequence(FULL_YEARS);
+  pathSeed = newSeed();
   resetAnalysis();
   calculate();
 }
 
 function findSafeWithdrawal() {
   if (mode === 'backtest') { findBacktestSpend(); return; }
-  const capital      = parseFloat(document.getElementById('capital').value)    || 0;
-  const cashReserve  = parseFloat(document.getElementById('cash-reserve').value) || 0;
-  const cashRate     = parseFloat(document.getElementById('cash-rate').value) / 100;
-  const ssAmount     = parseFloat(document.getElementById('ss-amount').value)  || 0;
-  const ssDelay      = parseInt(document.getElementById('ss-delay').value)     || 0;
-  const inflationOn  = document.getElementById('inflation-toggle').checked;
-  const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
-  const guardrailsOn = document.getElementById('guardrails-toggle').checked;
-  const raiseLimit   = raiseLimitInput();
-  const target       = parseFloat(document.getElementById('finder-target').value) / 100;
-  if (capital <= 0 && cashReserve <= 0) return;
-  const isMC      = mode === 'mc';
-  const mcMean    = isMC ? parseFloat(document.getElementById('mc-mean-return').value) / 100 : 0;
-  const mcVol     = isMC ? parseFloat(document.getElementById('mc-volatility').value)  / 100 : 0;
-  const mcMeanRev = isMC ? parseFloat(document.getElementById('mc-mean-rev').value)         : 0;
-  const mcMaxLoss = isMC ? parseFloat(document.getElementById('mc-max-loss').value) / 100   : 0.999;
-  const mcMaxGain = isMC ? parseFloat(document.getElementById('mc-max-gain').value) / 100   : 9.999;
+  const plan   = currentPlan();
+  const target = parseFloat(document.getElementById('finder-target').value) / 100;
+  if (plan.savings <= 0) return;
 
   const resultEl = document.getElementById('finder-result');
   resultEl.style.display = '';
@@ -1138,17 +1617,15 @@ function findSafeWithdrawal() {
   setTimeout(() => {
     const RUNS = 500;
 
-    function survivalRate(spend) {
+    function countSurvived(spend) {
+      const tried = { ...plan, monthly: spend };
       let survived = 0;
       for (let i = 0; i < RUNS; i++) {
-        const seq = isMC
-          ? sampleNormalAnnualReturns(mcMean, mcVol, MAX_YEARS, mcMeanRev, mcMaxLoss, mcMaxGain).map(r => ({ r, origIdx: null }))
-          : buildFullRandomSequence();
-        const r = simulateSequence(capital, spend, ssAmount, ssDelay, seq, null, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate);
-        if (!r.depleted) survived++;
+        if (!simulatePlan(tried, returnPath(tried, newSeed())).depleted) survived++;
       }
-      return survived / RUNS;
+      return survived;
     }
+    const survivalRate = spend => countSurvived(spend) / RUNS;
 
     // Check if even $1/mo is viable
     if (survivalRate(1) < target) {
@@ -1157,7 +1634,7 @@ function findSafeWithdrawal() {
     }
 
     // Binary search
-    let lo = 1, hi = Math.min(50000, Math.floor((capital + cashReserve) / 12));
+    let lo = 1, hi = Math.min(50000, Math.floor(plan.savings / 12));
     let bestSpend = 1;
     while (hi - lo > 50) {
       const mid = Math.floor((lo + hi) / 2);
@@ -1170,16 +1647,10 @@ function findSafeWithdrawal() {
       else break;
     }
 
-    let verifiedSurvived = 0;
-    for (let i = 0; i < RUNS; i++) {
-      const seq = isMC
-        ? sampleNormalAnnualReturns(mcMean, mcVol, MAX_YEARS, mcMeanRev, mcMaxLoss).map(r => ({ r, origIdx: null }))
-        : buildFullRandomSequence();
-      const r = simulateSequence(capital, bestSpend, ssAmount, ssDelay, seq, null, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate);
-      if (!r.depleted) verifiedSurvived++;
-    }
-    displayFinderResult(bestSpend, verifiedSurvived, RUNS, 'runs',
-      guardrailsOn ? `Only with guardrail cuts, which can go down to ${fmtD(GUARDRAIL_FLOOR * bestSpend)} a month in today's dollars.` : '');
+    displayFinderResult(bestSpend, countSurvived(bestSpend), RUNS, 'runs', [
+      plan.hasFixed ? 'On top of your fixed costs.' : '',
+      plan.guardrailsOn ? `Only with guardrail cuts, which can go down to ${fmtD(GUARDRAIL_FLOOR * bestSpend)} a month in today's dollars.` : '',
+    ].join(' ').trim());
   }, 20);
 }
 
@@ -1238,25 +1709,25 @@ function setHorizon(n) {
 
 function setMode(m) {
   mode = m;
-  const isBacktest = m === 'backtest';
-  ['fixed','seq','rand','mc','backtest'].forEach(id => document.getElementById('btn-'+id).classList.toggle('active', m === id));
+  const isBacktest = m === 'backtest', isHistory = usesHistory();
+  ['fixed','rand','mc','backtest'].forEach(id => document.getElementById('btn-'+id).classList.toggle('active', m === id));
   document.getElementById('fixed-panel').style.display      = m === 'fixed' ? '' : 'none';
-  document.getElementById('seq-panel').style.display        = m === 'seq'   ? '' : 'none';
   document.getElementById('mc-inputs-panel').style.display  = m === 'mc'    ? '' : 'none';
-  document.getElementById('backtest-panel').style.display   = isBacktest ? '' : 'none';
+  document.getElementById('backtest-panel').style.display   = isHistory ? '' : 'none';
+  document.getElementById('rand-note').style.display        = m === 'rand' ? '' : 'none';
   document.getElementById('rand-panel').style.display       = (m === 'rand' || m === 'mc' || isBacktest) ? '' : 'none';
-  // Backtest takes inflation and cash rates from history, so the manual controls step aside
-  document.getElementById('cash-rate-row').style.display     = isBacktest ? 'none' : '';
-  document.getElementById('inflation-row').style.display     = isBacktest ? 'none' : '';
-  document.getElementById('inflation-panel').style.display   = !isBacktest && document.getElementById('inflation-toggle').checked ? '' : 'none';
-  document.getElementById('bt-inflation-note').style.display = isBacktest ? '' : 'none';
+  // The history modes take inflation and cash rates from each year, so the manual controls step aside
+  document.getElementById('cash-rate-row').style.display     = isHistory ? 'none' : '';
+  document.getElementById('inflation-row').style.display     = isHistory ? 'none' : '';
+  document.getElementById('inflation-panel').style.display   = !isHistory && document.getElementById('inflation-toggle').checked ? '' : 'none';
+  document.getElementById('bt-inflation-note').style.display = isHistory ? '' : 'none';
   document.getElementById('analysis-actions').style.display  = isBacktest ? 'none' : '';
   document.getElementById('finder-section').classList.toggle('standalone', isBacktest);
   document.getElementById('bt-grid-wrap').style.display      = isBacktest ? '' : 'none';
   document.getElementById('bt-clear').style.display          = 'none'; // runBacktest shows it once a year is picked
   document.getElementById('mc-cards-wrap').style.display     = isBacktest ? 'none' : '';
-  document.getElementById('chart-unit').textContent          = isBacktest ? " (today's dollars)" : '';
-  document.getElementById('mc-section-title').textContent    = isBacktest ? 'Every Start Year' : '500-Run Distribution';
+  document.getElementById('chart-unit').textContent          = isHistory ? " (today's dollars)" : '';
+  document.getElementById('mc-section-title').textContent    = isBacktest ? 'Every Start Year' : `500-Run Distribution${isHistory ? " (today's dollars)" : ''}`;
   const finderAll = document.getElementById('finder-all'), finderTarget = document.getElementById('finder-target');
   finderAll.hidden = finderAll.disabled = !isBacktest;
   if (isBacktest) finderTarget.value = '100';
@@ -1266,106 +1737,99 @@ function setMode(m) {
     document.getElementById('analysis-help-btn').setAttribute('data-tooltip',
       'Finds the highest monthly spend that would have lasted your full horizon in the share of historical start years you choose. This is a record of what happened, not a probability: start years overlap heavily.');
   }
-  document.getElementById('th-seq').style.display           = (m === 'seq' || m === 'rand') ? '' : 'none';
   if (m === 'rand' || m === 'mc') {
-    document.getElementById('analysis-section-title').textContent = m === 'mc' ? 'Monte Carlo' : 'Historical Reshuffle';
+    document.getElementById('analysis-section-title').textContent = m === 'mc' ? 'Monte Carlo' : 'Reshuffle';
     document.getElementById('reshuffle-btn').textContent = m === 'mc' ? 'Sample New Path ↺' : 'Reshuffle ↺';
     document.getElementById('analysis-help-btn').setAttribute('data-tooltip',
       m === 'mc'
         ? 'Run Analysis performs 500 independent Monte Carlo samplings from your distribution and visualizes the outcome spread. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.'
-        : 'Run Analysis performs 500 independent reshuffles of the same 14 historical returns and visualizes the distribution of outcomes. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.'
+        : 'Run Analysis performs 500 independent reshuffles of the market years since 1928 and visualizes the distribution of outcomes. The safe-spend finder searches for the highest monthly spend that still meets your selected survival target.'
     );
   }
   btYear = null;
   resetAnalysis();
-  shuffledSequence = [];
   if (m === 'rand' || m === 'mc') reshuffle();
   else calculate();
 }
 
 // ─── Core simulation ─────────────────────────────────────────────────────────
 
-function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate = 0, guardrailsOn = false, raiseLimit = Infinity, cashReserve = 0, cashRate = 0, years = MAX_YEARS) {
-  const initialTotal = capital + cashReserve;
-  const balData = [initialTotal];
+// Runs a plan through a path of yearly returns: [{ r, origIdx, infl?, cash? }]. Depends on nothing but its arguments.
+function simulatePlan(plan, path, years = MAX_YEARS) {
+  const { monthly, ssAmount, ssDelay, guardrailsOn, raiseLimit, schedule } = plan;
+  const balData = [plan.savings];
   const yearRows = [];
-  let balance = capital;
-  let cashBalance = cashReserve;
+  let balance = plan.capital;
+  let cashBalance = plan.cashReserve;
   let depleted = false;
   let depletedYear = null;
-  // What savings must cover in year y once Social Security has paid its part
-  const yearlyNeed = (y, spend, ss) => {
-    const ssMonths = Math.min(12, Math.max(0, (y + 1) * 12 - ssDelay));
-    return ssMonths * Math.max(0, spend - ss) + (12 - ssMonths) * spend;
-  };
-  const IWR = guardrailsOn ? yearlyNeed(0, monthly, ssAmount) / Math.max(1, initialTotal) : 0;
-  let guardrailSpend = guardrailsOn ? monthly : null;
+  let share = 1;           // spending as a share of the plan; only guardrails move it
+  let startRate = 0;       // the first year's withdrawal rate, which guardrails steer by
   let priceIndex = 1;      // cumulative inflation since the start of the run
-  let prevInflation = 0;
+
+  // What savings must cover in a month. Guardrails move spending only; fixed costs have to be paid.
+  const monthNeed = (month, atShare) => Math.max(0, month.spending * atShare + month.fixed - month.income);
 
   for (let y = 0; y < years; y++) {
     if (balance <= 0 && cashBalance <= 0) { depleted = true; depletedYear = y; break; }
 
-    let annualReturn, seqYr;
-    let yearInflation = inflationRate, yearCashRate = cashRate;
-    if (mode === 'fixed') {
-      annualReturn = fixedRate; seqYr = null;
-    } else if (mode === 'seq') {
-      annualReturn = ANNUAL_RETURNS[y % ANNUAL_RETURNS.length];
-      seqYr = (y % ANNUAL_RETURNS.length) + 1;
-    } else {
-      const entry = seq[y];
-      annualReturn = entry.r; seqYr = entry.origIdx;
-      if (entry.infl !== undefined) { yearInflation = entry.infl; yearCashRate = entry.cash; }
+    const { r: annualReturn, origIdx: seqYr, infl: yearInflation = plan.inflationRate, cash: yearCashRate = plan.cashRate } = path[y];
+    const monthlyRate     = Math.pow(1 + annualReturn, 1/12) - 1;
+    const cashMonthlyRate = Math.pow(1 + yearCashRate, 1/12) - 1;
+    const startBalance    = balance + cashBalance;
+
+    // The year's months at this year's prices. SS and other rising income grow from today's dollars (COLA from yr 0).
+    const months = [];
+    for (let m = y * 12; m < (y + 1) * 12; m++) {
+      months.push({
+        spending: Math.max(0, monthly + schedule.spending[m]) * priceIndex,
+        fixed:    schedule.fixed[m],
+        income:   ((m >= ssDelay ? ssAmount : 0) + schedule.incomeReal[m]) * priceIndex + schedule.incomeFlat[m],
+        oneTime:  schedule.oneTime[m] * priceIndex, // + coming in, - going out
+      });
     }
 
-    const monthlyRate   = Math.pow(1 + annualReturn, 1/12) - 1;
-    const cashMonthlyRate = Math.pow(1 + yearCashRate, 1/12) - 1;
-    const inflFactor    = priceIndex;
-    if (guardrailsOn) guardrailSpend *= (1 + prevInflation);
     let guardrailEvent = null;
-    const totalBalanceBeforeWithdrawals = balance + cashBalance;
-    // With no withdrawals in year one there is no starting rate to steer by, so spending stays on plan
-    if (IWR > 0 && totalBalanceBeforeWithdrawals > 0) {
-      const CWR   = yearlyNeed(y, guardrailSpend, ssAmount * inflFactor) / totalBalanceBeforeWithdrawals;
-      const floor = GUARDRAIL_FLOOR * monthly * inflFactor;
-      const ceiling = raiseLimit * monthly * inflFactor;
-      if (CWR < 0.8 * IWR && guardrailSpend < ceiling * 0.999999) {
-        guardrailSpend = Math.min(ceiling, guardrailSpend * 1.10); guardrailEvent = 'boost';
-      } else if (CWR > 1.2 * IWR && guardrailSpend > floor * 1.000001) {
-        guardrailSpend = Math.max(floor, guardrailSpend * 0.90); guardrailEvent = 'cut';
+    if (guardrailsOn) {
+      const rate = months.reduce((sum, month) => sum + monthNeed(month, share), 0) / Math.max(1, startBalance);
+      if (y === 0) startRate = rate;
+      // With no withdrawals in year one there is no starting rate to steer by, so spending stays on plan
+      if (startRate > 0 && rate < 0.8 * startRate && share < raiseLimit * 0.999999) {
+        share = Math.min(raiseLimit, share * 1.10); guardrailEvent = 'boost';
+      } else if (startRate > 0 && rate > 1.2 * startRate && share > GUARDRAIL_FLOOR * 1.000001) {
+        share = Math.max(GUARDRAIL_FLOOR, share * 0.90); guardrailEvent = 'cut';
       }
     }
-    const adjustedSpend = guardrailsOn ? guardrailSpend : monthly * inflFactor;
-    const adjustedSS    = ssAmount * inflFactor;   // SS grows from today's dollars (COLA from yr 0)
-    let yearInterest = 0, yearSS = 0, yearWithdraw = 0;
-    let planWithdraw = 0; // what the same months would have taken without guardrails
-    const startBalance = balance + cashBalance;
 
-    for (let m = 0; m < 12; m++) {
+    let yearInterest = 0, yearIncome = 0, yearFixed = 0, yearOneTime = 0, yearWithdraw = 0;
+    let planWithdraw = 0; // what the same months would have taken without guardrails
+    for (const month of months) {
       if (balance <= 0 && cashBalance <= 0) break;
-      const globalMonth = y * 12 + m;
       const interest = balance * monthlyRate;
       const cashInterest = cashBalance * cashMonthlyRate;
-      const ss = (adjustedSS > 0 && globalMonth >= ssDelay) ? adjustedSS : 0;
-      const monthlyNeed = Math.max(0, adjustedSpend - ss);
-      const cashWithdraw = Math.min(cashBalance + cashInterest, monthlyNeed);
-      const portfolioWithdraw = monthlyNeed - cashWithdraw;
+      const need = monthNeed(month, share);
+      const out  = need + Math.max(0, -month.oneTime);
+      const cashWithdraw = Math.min(cashBalance + cashInterest, out);
+      const portfolioWithdraw = out - cashWithdraw;
       yearInterest += interest + cashInterest;
-      yearSS += ss;
-      yearWithdraw += cashWithdraw + portfolioWithdraw;
-      planWithdraw += Math.max(0, monthly * inflFactor - ss);
+      yearIncome   += month.income;
+      yearFixed    += month.fixed;
+      yearOneTime  += month.oneTime;
+      yearWithdraw += need;
+      planWithdraw += monthNeed(month, 1);
       cashBalance = Math.max(0, cashBalance + cashInterest - cashWithdraw);
-      balance = Math.max(0, balance + interest - portfolioWithdraw);
+      balance = Math.max(0, balance + interest + Math.max(0, month.oneTime) - portfolioWithdraw);
     }
 
     const totalBalance = balance + cashBalance;
-    const netChange = totalBalance - startBalance;
+    const average = pick => months.reduce((sum, month) => sum + pick(month), 0) / 12;
+    const spendPerMonth = average(month => month.spending) * share;
+    const spendReal     = (spendPerMonth + average(month => month.fixed)) / priceIndex; // with fixed costs, in today's dollars
     priceIndex *= 1 + yearInflation;
-    prevInflation = yearInflation;
-    yearRows.push({ year: y+1, seqYr, annualReturn, yearInterest, yearSS, yearWithdraw, netChange, balance: totalBalance,
-      monthlySpend: guardrailsOn ? guardrailSpend : null, guardrailEvent, planWithdraw,
-      inflation: yearInflation, deflator: priceIndex, planShare: adjustedSpend / (monthly * inflFactor) });
+    yearRows.push({ year: y+1, seqYr, annualReturn, yearInterest, yearIncome, yearFixed, yearOneTime, yearWithdraw,
+      netChange: totalBalance - startBalance, balance: totalBalance,
+      monthlySpend: guardrailsOn ? spendPerMonth : null, guardrailEvent, planWithdraw,
+      inflation: yearInflation, deflator: priceIndex, planShare: share, spendReal });
     balData.push(Math.round(totalBalance));
     // Checked here as well so that running out in the final year counts as depleted
     if (balance <= 0 && cashBalance <= 0) { depleted = true; depletedYear = y + 1; break; }
@@ -1374,33 +1838,26 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
   while (balData.length < years + 1) balData.push(0);
 
   const totalInterest = yearRows.reduce((s, r) => s + r.yearInterest, 0);
-  const totalSS       = yearRows.reduce((s, r) => s + r.yearSS, 0);
+  const totalIncome   = yearRows.reduce((s, r) => s + r.yearIncome, 0);
   const finalBal      = balData[years];
 
-  return { balData, yearRows, depleted, depletedYear, totalInterest, totalSS, finalBal };
+  return { balData, yearRows, depleted, depletedYear, totalInterest, totalIncome, finalBal };
 }
 
 // ─── Single-run calculate ────────────────────────────────────────────────────
 
 function calculate() {
-  showRaiseLimit();
-  if (mode === 'backtest') { runBacktest(); return; }
-  const capital       = parseFloat(document.getElementById('capital').value)   || 0;
-  const cashReserve   = parseFloat(document.getElementById('cash-reserve').value) || 0;
-  const cashRate      = parseFloat(document.getElementById('cash-rate').value) / 100;
-  const monthly       = parseFloat(document.getElementById('monthly').value)   || 0;
-  const ssAmount      = parseFloat(document.getElementById('ss-amount').value) || 0;
-  const ssDelay       = parseInt(document.getElementById('ss-delay').value)    || 0;
-  const fixedRate     = parseFloat(document.getElementById('rate').value) / 100;
-  const inflationOn   = document.getElementById('inflation-toggle').checked;
-  const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
-  const guardrailsOn  = document.getElementById('guardrails-toggle').checked;
-  const raiseLimit    = raiseLimitInput();
-  const initialTotal  = capital + cashReserve;
-  if (initialTotal <= 0 || monthly <= 0) return;
+  if (restoring) return;
+  saveState();
+  const plan = currentPlan();
+  showRaiseLimit(plan);
+  showItemNotes(plan);
+  if (plan.savings <= 0 || !plan.hasSpending) return;
+  if (mode === 'backtest') { runBacktest(plan); return; }
 
-  const { balData, yearRows, depleted, depletedYear, totalInterest, totalSS, finalBal } =
-    simulateSequence(capital, monthly, ssAmount, ssDelay, shuffledSequence, fixedRate, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate);
+  const { inflationRate, guardrailsOn, savings: initialTotal } = plan;
+  const run = runPath(plan, pathSeed);
+  const { balData, yearRows, depleted, depletedYear, totalInterest, totalIncome, finalBal } = run;
 
   // Build labels
   const labels = ['Start'];
@@ -1421,30 +1878,33 @@ function calculate() {
     cards.innerHTML = `
       <div class="card"><div class="card-label">Depleted at</div><div class="card-value red">Yr ${depletedYear}</div></div>
       ${gainsCard(totalInterest)}
-      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(totalSS)}</div></div>` : ''}
+      ${incomeCard(plan, totalIncome)}
       ${guardrailCard}
     `;
   } else {
     const gainPct = ((finalBal / initialTotal) - 1) * 100;
+    const unit = usesHistory() ? ` <span style="font-size:11px;font-weight:400;color:#6b7280">today's $</span>` : '';
     const realValCard = inflationRate > 0
       ? `<div class="card"><div class="card-label">Real value at yr ${MAX_YEARS}</div><div class="card-value purple">$${fmt0(finalBal / Math.pow(1 + inflationRate, MAX_YEARS))} <span style="font-size:11px;font-weight:400;color:#6b7280">today's $</span></div></div>`
       : '';
     cards.innerHTML = `
-      <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(finalBal)}</div></div>
+      <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(finalBal)}${unit}</div></div>
       ${gainsCard(totalInterest)}
       <div class="card"><div class="card-label">Balance change</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
       ${realValCard}
-      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(totalSS)}</div></div>` : ''}
+      ${incomeCard(plan, totalIncome)}
       ${guardrailCard}
     `;
   }
 
-  buildYearTable(yearRows, ssAmount > 0, inflationRate, guardrailsOn);
+  buildYearTable(usesHistory() ? rowsInTodaysDollars(yearRows, initialTotal) : yearRows, plan);
 
   if (mcAnalysisActive && mcRuns.length > 0) {
+    compareAnalysis(plan);
     drawFanChart();
   } else {
-    drawChart(labels, balData, inflationRate, tooltipLabels);
+    compareWithPinned(plan, [run], p => [runPath(p, pathSeed)]);
+    drawChart(labels, balData, inflationRate, tooltipLabels, run.nominalData);
   }
 }
 
@@ -1460,41 +1920,24 @@ function showHistoryRange() {
     new Date(HISTORY_UPDATED + 'T12:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-function backtestInputs() {
-  const num = id => parseFloat(document.getElementById(id).value) || 0;
-  return {
-    capital: num('capital'), cashReserve: num('cash-reserve'), monthly: num('monthly'),
-    ssAmount: num('ss-amount'), ssDelay: num('ss-delay'),
-    stocks: num('bt-stocks') / 100, fee: num('bt-fee') / 100,
-    guardrailsOn: document.getElementById('guardrails-toggle').checked, raiseLimit: raiseLimitInput(),
-  };
-}
-
 // One retirement starting in HISTORY[s] and lasting `years`
-function backtestRun(inp, monthly, s, years) {
-  const seq = HISTORY.slice(s, s + years).map(h => ({
-    r: (1 + inp.stocks * h.stocks + (1 - inp.stocks) * h.bonds) * (1 - inp.fee) - 1,
-    origIdx: h.year, infl: h.infl, cash: h.bills,
-  }));
-  const run = simulateSequence(inp.capital, monthly, inp.ssAmount, inp.ssDelay, seq, null, 0, inp.guardrailsOn, inp.raiseLimit, inp.cashReserve, 0, years);
-  // Compare start years in today's dollars; $1 in 1996 is not $1 in 1966
-  const nominalData = run.balData;
-  const balData = nominalData.map((b, i) => i === 0 || !run.yearRows[i - 1] ? b : Math.round(b / run.yearRows[i - 1].deflator));
-  return { ...run, seq, startYear: HISTORY[s].year, years, nominalData, balData, finalBal: balData[years] };
+function backtestRun(plan, s, years) {
+  const path = HISTORY.slice(s, s + years).map(h => marketYear(plan, h));
+  return { ...inTodaysDollars(simulatePlan(plan, path, years)), startYear: HISTORY[s].year, years };
 }
 
 // One run for every start year that has a full horizon of data behind it
-function backtestRuns(inp, monthly) {
+function backtestRuns(plan) {
   const runs = [];
-  for (let s = 0; s + MAX_YEARS <= HISTORY.length; s++) runs.push(backtestRun(inp, monthly, s, MAX_YEARS));
+  for (let s = 0; s + MAX_YEARS <= HISTORY.length; s++) runs.push(backtestRun(plan, s, MAX_YEARS));
   return runs;
 }
 
 // The newer start years, each followed as far as the data goes
-function backtestOpenRuns(inp, monthly) {
+function backtestOpenRuns(plan) {
   const runs = [];
   for (let s = Math.max(0, HISTORY.length - MAX_YEARS + 1); s < HISTORY.length; s++) {
-    runs.push({ ...backtestRun(inp, monthly, s, HISTORY.length - s), open: true });
+    runs.push({ ...backtestRun(plan, s, HISTORY.length - s), open: true });
   }
   return runs;
 }
@@ -1506,12 +1949,16 @@ function backtestOutcome(r) {
 }
 
 // Highest whole-dollar monthly spend that lasts in at least `target` of start years
-function backtestSafeSpend(inp, target) {
+function backtestSafeSpend(plan, target) {
   const lasts = spend => {
-    const runs = backtestRuns(inp, spend);
+    const runs = backtestRuns({ ...plan, monthly: spend });
     return runs.filter(r => !r.depleted).length >= target * runs.length - 1e-9;
   };
-  let lo = 0, hi = Math.ceil(inp.ssAmount + inp.capital + inp.cashReserve);
+  // Nobody can spend more a month than all savings plus everything that comes in
+  const { spending, incomeReal, incomeFlat, oneTime } = plan.schedule;
+  const most = list => list.reduce((a, b) => Math.max(a, b), 0);
+  let lo = 0, hi = Math.ceil(plan.savings + plan.ssAmount + most(incomeReal) + most(incomeFlat) + most(spending.map(v => -v)) +
+    oneTime.reduce((sum, v) => sum + Math.max(0, v), 0));
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
     if (lasts(mid)) lo = mid; else hi = mid - 1;
@@ -1527,19 +1974,21 @@ function lowestSpending(runs) {
 }
 
 function findBacktestSpend() {
-  const inp = backtestInputs();
-  if (inp.capital + inp.cashReserve <= 0) return;
+  const plan = currentPlan();
+  if (plan.savings <= 0) return;
   const target = parseFloat(document.getElementById('finder-target').value) / 100;
-  const spend = backtestSafeSpend(inp, target);
+  const spend = backtestSafeSpend(plan, target);
   const resultEl = document.getElementById('finder-result');
   resultEl.style.display = '';
   if (spend < 1) {
     resultEl.innerHTML = '<span style="color:#f87171;font-size:13px;">No spending level meets that target with current savings.</span>';
     return;
   }
-  const runs = backtestRuns(inp, spend);
-  displayFinderResult(spend, runs.filter(r => !r.depleted).length, runs.length, 'start years',
-    inp.guardrailsOn ? `Only with guardrail cuts, down to ${fmtD(lowestSpending(runs).share * spend)} a month at worst.` : '');
+  const runs = backtestRuns({ ...plan, monthly: spend });
+  displayFinderResult(spend, runs.filter(r => !r.depleted).length, runs.length, 'start years', [
+    plan.hasFixed ? 'On top of your fixed costs.' : '',
+    plan.guardrailsOn ? `Only with guardrail cuts, down to ${fmtD(lowestSpending(runs).share * spend)} a month at worst.` : '',
+  ].join(' ').trim());
 }
 
 function selectBacktestYear(year) {
@@ -1558,9 +2007,20 @@ function toughestRunIdx() {
   return worst;
 }
 
+// Runs through real years compare only in today's dollars; $1 in 1996 is not $1 in 1966.
+// yearRows stay as they were paid, and nominalData keeps the balances that way too.
+function inTodaysDollars(run) {
+  const nominalData = run.balData;
+  const balData = nominalData.map((b, i) => i === 0 || !run.yearRows[i - 1] ? b : Math.round(b / run.yearRows[i - 1].deflator));
+  const rows = rowsInTodaysDollars(run.yearRows, nominalData[0]);
+  return { ...run, nominalData, balData, finalBal: balData[balData.length - 1],
+    totalInterest: rows.reduce((s, r) => s + r.yearInterest, 0),
+    totalIncome: rows.reduce((s, r) => s + r.yearIncome, 0) };
+}
+
 // Yearly rows in today's dollars. Spending and Social Security use the prices at the start of the year and
 // the balance those at its end, so the value inflation took off savings comes out of the gains. That keeps
-// every row adding up: gains - withdrawals = net change = this balance - last balance.
+// every row adding up: gains - withdrawals + one-time = net change = this balance - last balance.
 function rowsInTodaysDollars(rows, startBalance) {
   let prevBalance = startBalance;
   return rows.map(r => {
@@ -1570,19 +2030,18 @@ function rowsInTodaysDollars(rows, startBalance) {
     const netChange    = balance - prevBalance;
     prevBalance = balance;
     return { ...r, balance, yearWithdraw, netChange,
-      yearInterest: netChange + yearWithdraw,
-      yearSS: r.yearSS / startIndex,
+      yearInterest: netChange + yearWithdraw - r.yearOneTime / startIndex,
+      yearIncome: r.yearIncome / startIndex,
+      yearFixed: r.yearFixed / startIndex,
+      yearOneTime: r.yearOneTime / startIndex,
       planWithdraw: r.planWithdraw / startIndex,
       monthlySpend: r.monthlySpend === null ? null : r.monthlySpend / startIndex };
   });
 }
 
-function runBacktest() {
-  const inp = backtestInputs();
-  if (inp.capital + inp.cashReserve <= 0 || inp.monthly <= 0) return;
-
-  mcRuns = backtestRuns(inp, inp.monthly);
-  btOpenRuns = backtestOpenRuns(inp, inp.monthly);
+function runBacktest(plan) {
+  mcRuns = backtestRuns(plan);
+  btOpenRuns = backtestOpenRuns(plan);
   mcAnalysisActive = true;
   const everyRun = [...mcRuns, ...btOpenRuns];
   const pickedIdx = everyRun.findIndex(r => r.startYear === btYear); // -1 = overview
@@ -1620,30 +2079,31 @@ function runBacktest() {
     `<div class="card"><div class="card-label">${label}</div><div class="card-value ${cls}">${value}</div>${sub ? `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${sub}</div>` : ''}</div>`;
   const run = everyRun[pickedIdx >= 0 ? pickedIdx : toughestRunIdx()];
   const outcome = backtestOutcome(run);
-  const tableRows = rowsInTodaysDollars(run.yearRows, inp.capital + inp.cashReserve);
+  const tableRows = rowsInTodaysDollars(run.yearRows, plan.savings);
   const cards = document.getElementById('cards');
 
   if (pickedIdx < 0) {
     const lasted   = mcRuns.filter(r => !r.depleted).length;
     const share    = lasted / mcRuns.length;
-    const safe     = backtestSafeSpend(inp, 1);
-    const safeRate = safe * 12 / (inp.capital + inp.cashReserve) * 100;
-    let guardrailCards = '', safeNote = `${safeRate.toFixed(1)}% of savings a year`;
-    if (inp.guardrailsOn) {
-      safeNote = `but cut to ${fmtD(lowestSpending(backtestRuns(inp, safe)).share * safe)} at worst`;
+    const safe     = backtestSafeSpend(plan, 1);
+    const onTop    = plan.hasFixed ? ', plus fixed costs' : '';
+    let guardrailCards = '', safeNote = plan.hasFixed ? 'plus fixed costs' : `${(safe * 12 / plan.savings * 100).toFixed(1)}% of savings a year`;
+    if (plan.guardrailsOn) {
+      safeNote = `but cut to ${fmtD(lowestSpending(backtestRuns({ ...plan, monthly: safe })).share * safe)} at worst${onTop}`;
       const low = lowestSpending(mcRuns);
-      const steady = backtestRuns({ ...inp, guardrailsOn: false }, inp.monthly).filter(r => !r.depleted).length;
+      const steady = backtestRuns({ ...plan, guardrailsOn: false }).filter(r => !r.depleted).length;
       const steadyShare = steady / mcRuns.length;
       guardrailCards =
-        card('Lasted without cuts', `${steady} of ${mcRuns.length}`, steadyShare >= 0.8 ? 'green' : steadyShare >= 0.5 ? 'blue' : 'red', `always spending ${fmtD(inp.monthly)}`) +
-        card('Lowest spending', `${fmtD(low.share * inp.monthly)} / mo`, low.share < 1 ? 'red' : 'green', `${Math.round(low.share * 100)}% of plan, ${low.year} start`);
+        card('Lasted without cuts', `${steady} of ${mcRuns.length}`, steadyShare >= 0.8 ? 'green' : steadyShare >= 0.5 ? 'blue' : 'red', `always spending ${fmtD(plan.monthly)}${onTop}`) +
+        card('Lowest spending', `${fmtD(low.share * plan.monthly)} / mo`, low.share < 1 ? 'red' : 'green', `${Math.round(low.share * 100)}% of plan, ${low.year} start${onTop}`);
     }
     cards.innerHTML =
-      card(`Lasted ${MAX_YEARS} yrs`, `${lasted} of ${mcRuns.length}`, share >= 0.8 ? 'green' : share >= 0.5 ? 'blue' : 'red', inp.guardrailsOn ? 'start years, with guardrail cuts' : 'start years') +
-      card('Spend that always lasted', `$${fmt0(safe)} / mo`, inp.guardrailsOn ? 'blue' : 'green', safeNote) +
+      card(`Lasted ${MAX_YEARS} yrs`, `${lasted} of ${mcRuns.length}`, share >= 0.8 ? 'green' : share >= 0.5 ? 'blue' : 'red', plan.guardrailsOn ? 'start years, with guardrail cuts' : 'start years') +
+      card('Spend that always lasted', `$${fmt0(safe)} / mo`, plan.guardrailsOn ? 'blue' : 'green', safeNote) +
       card('Toughest start', run.startYear, run.depleted ? 'red' : 'blue', run.depleted ? `ran out in year ${run.depletedYear}` : `${fmtD(run.finalBal)} left`) +
       card('Median final bal', `$${fmt0(percentile(mcRuns.map(r => r.finalBal), 50))}`, 'purple', "today's dollars") +
       guardrailCards;
+    compareWithPinned(plan, mcRuns, backtestRuns, { many: true });
     drawFanChart();
   } else {
     const rows    = run.yearRows;
@@ -1659,19 +2119,20 @@ function runBacktest() {
       card(run.open ? `Balance, end of ${HISTORY[HISTORY.length - 1].year}` : `Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', "today's dollars") +
       card('Average inflation', `${avgInfl.toFixed(1)}%`, '', 'a year') +
       card(run.open ? 'Rank so far' : 'Rank', `Beat ${worse}%`, worse <= 25 ? 'red' : worse >= 75 ? 'green' : 'blue', run.open ? `of ${first}–${last} starts at yr ${run.years}` : 'of start years') +
-      (inp.ssAmount > 0 ? card('SS received', `$${fmt0(tableRows.reduce((s, r) => s + r.yearSS, 0))}`, '', "today's dollars") : '') +
-      (inp.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '');
+      incomeCard(plan, tableRows.reduce((s, r) => s + r.yearIncome, 0), "today's dollars") +
+      (plan.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '');
 
     const labels = ['Start'], tooltipLabels = [yearTitle(0)];
     for (let y = 1; y <= MAX_YEARS; y++) {
       labels.push(`Yr ${y}`);
       tooltipLabels.push(yearTitle(y));
     }
+    compareWithPinned(plan, [run], p => [backtestRun(p, HISTORY.findIndex(h => h.year === run.startYear), run.years)], { years: run.years });
     drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData); // a newer start's line stops where the data does
   }
 
   drawScatter(activeScatterTab);
-  buildYearTable(tableRows, inp.ssAmount > 0, 0, inp.guardrailsOn);
+  buildYearTable(tableRows, plan);
 
   let nav = '';
   if (pickedIdx >= 0) {
@@ -1687,37 +2148,15 @@ function runBacktest() {
 // ─── MC Analysis ─────────────────────────────────────────────────────────────
 
 function runMonteCarloAnalysis() {
-  const capital       = parseFloat(document.getElementById('capital').value)   || 0;
-  const cashReserve   = parseFloat(document.getElementById('cash-reserve').value) || 0;
-  const cashRate      = parseFloat(document.getElementById('cash-rate').value) / 100;
-  const monthly       = parseFloat(document.getElementById('monthly').value)   || 0;
-  const ssAmount      = parseFloat(document.getElementById('ss-amount').value) || 0;
-  const ssDelay       = parseInt(document.getElementById('ss-delay').value)    || 0;
-  const fixedRate     = parseFloat(document.getElementById('rate').value) / 100;
-  const inflationOn   = document.getElementById('inflation-toggle').checked;
-  const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
-  const guardrailsOn  = document.getElementById('guardrails-toggle').checked;
-  const raiseLimit    = raiseLimitInput();
-  if (capital + cashReserve <= 0 || monthly <= 0) return;
-
-  const isMC      = mode === 'mc';
-  const mcMean    = isMC ? parseFloat(document.getElementById('mc-mean-return').value) / 100 : 0;
-  const mcVol     = isMC ? parseFloat(document.getElementById('mc-volatility').value)  / 100 : 0;
-  const mcMeanRev = isMC ? parseFloat(document.getElementById('mc-mean-rev').value)         : 0;
-  const mcMaxLoss = isMC ? parseFloat(document.getElementById('mc-max-loss').value) / 100   : 0.999;
-  const mcMaxGain = isMC ? parseFloat(document.getElementById('mc-max-gain').value) / 100   : 9.999;
+  const plan = currentPlan();
+  if (plan.savings <= 0 || !plan.hasSpending) return;
 
   mcRuns = [];
   for (let i = 0; i < 500; i++) {
-    const seq = isMC
-      ? sampleNormalAnnualReturns(mcMean, mcVol, FULL_YEARS, mcMeanRev, mcMaxLoss, mcMaxGain).map(r => ({ r, origIdx: null }))
-      : buildFullRandomSequence(FULL_YEARS);
-    const result = simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate, FULL_YEARS);
+    const seed = newSeed();
     // The same path with steady spending, to show what the guardrail cuts are doing
-    const steady = guardrailsOn
-      ? simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate, false, Infinity, cashReserve, cashRate, FULL_YEARS)
-      : null;
-    mcRuns.push({ seq, ...result, steadyDepletedYear: steady ? steady.depletedYear : undefined });
+    const steady = plan.guardrailsOn ? runPath({ ...plan, guardrailsOn: false }, seed, FULL_YEARS) : null;
+    mcRuns.push({ seed, ...runPath(plan, seed, FULL_YEARS), steadyDepletedYear: steady ? steady.depletedYear : undefined });
   }
 
   mcAnalysisActive = true;
@@ -1729,8 +2168,13 @@ function runMonteCarloAnalysis() {
   const mcAnalysisEl = document.getElementById('mc-analysis');
   mcAnalysisEl.style.display = '';
   mcAnalysisEl.classList.remove('run-view');
+  compareAnalysis(plan);
   drawFanChart();
   drawScatter(activeScatterTab);
+}
+
+function compareAnalysis(plan) {
+  compareWithPinned(plan, mcRuns, p => mcRuns.map(r => runPath(p, r.seed, FULL_YEARS)), { many: true });
 }
 
 function renderMCCards() {
@@ -1759,26 +2203,21 @@ function loadRun(runIdx) {
   if (mode === 'backtest') { selectBacktestYear(mcRuns[runIdx].startYear); return; }
   viewingRunIdx = runIdx;
   mcAnalysisActive = false;
-  shuffledSequence = mcRuns[runIdx].seq;
+  pathSeed = mcRuns[runIdx].seed;
 
-  const run           = mcRuns[runIdx];
-  const inflationOn   = document.getElementById('inflation-toggle').checked;
-  const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
-  const guardrailsOn  = document.getElementById('guardrails-toggle').checked;
-  const ssAmount      = parseFloat(document.getElementById('ss-amount').value)    || 0;
-  const capital       = parseFloat(document.getElementById('capital').value)       || 0;
-  const cashReserve   = parseFloat(document.getElementById('cash-reserve').value)  || 0;
-  const initialTotal  = capital + cashReserve;
+  const run  = mcRuns[runIdx];
+  const plan = currentPlan();
+  const { inflationRate, guardrailsOn, savings: initialTotal } = plan;
 
   // Horizon-aware: a run "depleted within horizon" only if depletion year <= MAX_YEARS
   const depletedWithinHorizon = run.depleted && run.depletedYear <= MAX_YEARS;
   const horizonBal = run.balData[MAX_YEARS];
 
   const cards = document.getElementById('cards');
-  const visibleRows = run.yearRows.slice(0, MAX_YEARS);
+  const visibleRows = (usesHistory() ? rowsInTodaysDollars(run.yearRows, initialTotal) : run.yearRows).slice(0, MAX_YEARS);
   // Runs are simulated for FULL_YEARS, so add up only the years on screen
-  const horizonGains = visibleRows.reduce((s, r) => s + r.yearInterest, 0);
-  const horizonSS    = visibleRows.reduce((s, r) => s + r.yearSS, 0);
+  const horizonGains  = visibleRows.reduce((s, r) => s + r.yearInterest, 0);
+  const horizonIncome = visibleRows.reduce((s, r) => s + r.yearIncome, 0);
   const boosts = guardrailsOn ? visibleRows.filter(r => r.guardrailEvent === 'boost').length : 0;
   const cuts   = guardrailsOn ? visibleRows.filter(r => r.guardrailEvent === 'cut').length   : 0;
   const guardrailCard = guardrailsOn
@@ -1788,20 +2227,21 @@ function loadRun(runIdx) {
     cards.innerHTML = `
       <div class="card"><div class="card-label">Depleted at</div><div class="card-value red">Yr ${run.depletedYear}</div></div>
       ${gainsCard(horizonGains)}
-      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(horizonSS)}</div></div>` : ''}
+      ${incomeCard(plan, horizonIncome)}
       ${guardrailCard}
     `;
   } else {
     const gainPct = ((horizonBal / initialTotal) - 1) * 100;
+    const unit = usesHistory() ? ` <span style="font-size:11px;font-weight:400;color:#6b7280">today's $</span>` : '';
     const realValCard = inflationRate > 0
       ? `<div class="card"><div class="card-label">Real value at yr ${MAX_YEARS}</div><div class="card-value purple">$${fmt0(horizonBal / Math.pow(1 + inflationRate, MAX_YEARS))} <span style="font-size:11px;font-weight:400;color:#6b7280">today's $</span></div></div>`
       : '';
     cards.innerHTML = `
-      <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(horizonBal)}</div></div>
+      <div class="card"><div class="card-label">Balance at yr ${MAX_YEARS}</div><div class="card-value green">$${fmt0(horizonBal)}${unit}</div></div>
       ${gainsCard(horizonGains)}
       <div class="card"><div class="card-label">Balance change</div><div class="card-value ${gainPct>=0?'green':'red'}">${gainPct>=0?'+':''}${gainPct.toFixed(0)}%</div></div>
       ${realValCard}
-      ${ssAmount > 0 ? `<div class="card"><div class="card-label">SS received</div><div class="card-value">$${fmt0(horizonSS)}</div></div>` : ''}
+      ${incomeCard(plan, horizonIncome)}
       ${guardrailCard}
     `;
   }
@@ -1817,7 +2257,7 @@ function loadRun(runIdx) {
   mcEl.style.display = '';
   mcEl.classList.add('run-view');
   if (scatterInstance) drawScatter(activeScatterTab);
-  buildYearTable(visibleRows, ssAmount > 0, inflationRate, guardrailsOn);
+  buildYearTable(visibleRows, plan);
 
   // Label the table to show which run is being inspected
   const resetHint = mode === 'mc' ? 'Sample New Path ↺' : 'Reshuffle ↺';
@@ -1836,7 +2276,7 @@ function loadRun(runIdx) {
   const navHtml  = (prevBtn || nextBtn) ? ` · ${prevBtn}${nextBtn}` : '';
 
   document.getElementById('yr-table-title').innerHTML =
-    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">· Run #${runIdx + 1} — ${runLabel}${navHtml} · Click ${resetHint} or Run Analysis ▶ to return</span>`;
+    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">${usesHistory() ? "(today's dollars) " : ''}· Run #${runIdx + 1} — ${runLabel}${navHtml} · Click ${resetHint} or Run Analysis ▶ to return</span>`;
 
   // Chart from stored balData — trimmed to current horizon
   const labels = ['Start'], tooltipLabels = [yearTitle(0)];
@@ -1844,10 +2284,18 @@ function loadRun(runIdx) {
     labels.push(`Yr ${y}`);
     tooltipLabels.push(yearTitle(y, run.yearRows[y - 1]));
   }
-  drawChart(labels, run.balData.slice(0, MAX_YEARS + 1), inflationRate, tooltipLabels);
+  compareWithPinned(plan, [run], p => [runPath(p, pathSeed)]);
+  drawChart(labels, run.balData.slice(0, MAX_YEARS + 1), inflationRate, tooltipLabels, run.nominalData);
 }
 
 // ─── Fan chart ───────────────────────────────────────────────────────────────
+
+function pinnedDataset(label) {
+  return pinnedLine ? [{
+    label, data: pinnedLine, borderColor: '#e2e8f0', backgroundColor: 'transparent',
+    fill: false, borderDash: [2, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.3
+  }] : [];
+}
 
 function drawFanChart() {
   if (chartInstance) chartInstance.destroy();
@@ -1882,7 +2330,8 @@ function drawFanChart() {
           label: 'Median', data: p50Data,
           borderColor: '#a78bfa', backgroundColor: 'transparent',
           fill: false, borderWidth: 2.5, pointRadius: 2, pointHoverRadius: 6, tension: 0.3
-        }
+        },
+        ...pinnedDataset('Pinned plan median')
       ]
     },
     options: {
@@ -2007,7 +2456,7 @@ function drawScatter(tab) {
         },
         scales: {
           x: {
-            title: { display: true, text: mode === 'backtest' ? "Final balance (today's $)" : 'Final Balance ($)', color: '#6b7280', font: { size: 11 } },
+            title: { display: true, text: usesHistory() ? "Final balance (today's $)" : 'Final Balance ($)', color: '#6b7280', font: { size: 11 } },
             ticks: { color: '#6b7280', font: { size: 10 }, maxTicksLimit: 8 },
             grid: { color: '#1f2937' },
             stacked: true,
@@ -2169,17 +2618,20 @@ function drawScatter(tab) {
 
 // ─── Single-run chart ────────────────────────────────────────────────────────
 
-// nominalData is set when balData is already in today's dollars (Backtest mode)
+// nominalData is set when balData is already in today's dollars (Backtest and Reshuffle)
 function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, nominalData = null) {
   if (chartInstance) chartInstance.destroy();
-  const color = mode === 'backtest' ? '#2dd4bf' : mode === 'mc' ? '#fb923c' : mode === 'rand' ? '#a78bfa' : mode === 'seq' ? '#60a5fa' : '#4ade80';
-  const bg    = mode === 'backtest' ? 'rgba(45,212,191,0.08)' : mode === 'mc' ? 'rgba(251,146,60,0.08)' : mode === 'rand' ? 'rgba(167,139,250,0.08)' : mode === 'seq' ? 'rgba(96,165,250,0.08)' : 'rgba(74,222,128,0.08)';
+  const color = mode === 'backtest' ? '#2dd4bf' : mode === 'mc' ? '#fb923c' : mode === 'rand' ? '#a78bfa' : '#4ade80';
+  const bg    = mode === 'backtest' ? 'rgba(45,212,191,0.08)' : mode === 'mc' ? 'rgba(251,146,60,0.08)' : mode === 'rand' ? 'rgba(167,139,250,0.08)' : 'rgba(74,222,128,0.08)';
 
   chartInstance = new Chart(document.getElementById('chart'), {
     type: 'line',
     data: {
       labels,
-      datasets: [{ label: 'Balance', data: balData, borderColor: color, backgroundColor: bg, fill: true, tension: 0.3, pointRadius: 2, pointHoverRadius: 6, borderWidth: 2 }]
+      datasets: [
+        { label: pinnedLine ? 'Now' : 'Balance', data: balData, borderColor: color, backgroundColor: bg, fill: true, tension: 0.3, pointRadius: 2, pointHoverRadius: 6, borderWidth: 2 },
+        ...pinnedDataset('Pinned plan')
+      ]
     },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
@@ -2188,7 +2640,7 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
         padding: { top: 6, right: 8, bottom: 10, left: 4 }
       },
       plugins: {
-        legend: { display: false },
+        legend: { display: !!pinnedLine, position: 'top', labels: { color: '#9ca3af', font: { size: 11 }, boxWidth: 20, padding: 10 } },
         tooltip: {
           backgroundColor: '#111827', borderColor: '#374151', borderWidth: 1,
           titleColor: '#d1d5db', bodyColor: '#fff',
@@ -2198,6 +2650,7 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
               return tooltipLabels[idx] || labels[idx] || '';
             },
             label: c => {
+              if (c.datasetIndex > 0) return ` Pinned plan: ${fmtD(c.parsed.y)}`;
               if (nominalData) return [` Balance: ${fmtD(c.parsed.y)} today's $`, ` Nominal: ${fmtD(nominalData[c.dataIndex])}`];
               const nominal = c.parsed.y;
               const lines = [' Balance: $' + nominal.toLocaleString()];
@@ -2232,12 +2685,12 @@ function withdrawalCell(row, prevRow, withInflation) {
   const why     = row.guardrailEvent === 'boost' ? `Guardrails raised spending ${change} this year.`
                 : row.guardrailEvent === 'cut'   ? `Guardrails cut spending ${change} this year.`
                 : 'No new change this year; carried over from earlier years.';
-  const isBacktest = mode === 'backtest';
+  const isHistory = usesHistory();
   const priceIndex = row.deflator / (1 + row.inflation); // prices at the start of the year, which spending follows
-  // Backtest rows arrive in today's dollars, the other modes' rows in the dollars of their year
+  // History rows arrive in today's dollars, the other modes' rows in the dollars of their year
   const units = !withInflation ? [['', 1]] : [
-    ["Today's dollars", isBacktest ? 1 : 1 / priceIndex],
-    [isBacktest ? `${row.seqYr} dollars` : `Year ${row.year} dollars`, isBacktest ? priceIndex : 1],
+    ["Today's dollars", isHistory ? 1 : 1 / priceIndex],
+    [mode === 'backtest' ? `${row.seqYr} dollars` : `Year ${row.year} dollars`, isHistory ? priceIndex : 1],
   ];
   const signed = n => (Math.round(n) > 0 ? '+' : '') + fmtD(n);
   const lines = [
@@ -2280,21 +2733,24 @@ function initGuardrailPopup() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hideGuardrailPopup(); });
 }
 
-function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
+function buildYearTable(rows, plan) {
+  const { inflationRate, guardrailsOn, hasFixed, hasOneTime, hasIncome } = plan;
   hideGuardrailPopup();
-  const isBacktest = mode === 'backtest';
-  const showSeq = mode === 'seq' || mode === 'rand' || isBacktest;
-  const showInflation = inflationRate > 0; // Backtest rows are already in today's dollars
-  document.getElementById('th-gains').textContent       = isBacktest ? 'Gains after inflation' : 'Investment gains';
-  document.getElementById('th-seq').textContent         = isBacktest ? 'Calendar' : 'Seq yr';
-  document.getElementById('th-infl').style.display      = isBacktest ? '' : 'none';
-  document.getElementById('th-ss').style.display        = showSS ? '' : 'none';
-  document.getElementById('th-seq').style.display       = showSeq ? '' : 'none';
+  const isHistory = usesHistory();
+  const showInflation = inflationRate > 0; // history rows are already in today's dollars
+  document.getElementById('th-gains').textContent       = isHistory ? 'Gains after inflation' : 'Investment gains';
+  document.getElementById('th-seq').textContent         = mode === 'rand' ? 'Market year' : 'Calendar';
+  document.getElementById('th-infl').style.display      = isHistory ? '' : 'none';
+  document.getElementById('th-ss').textContent          = plan.hasOtherIncome ? 'Income' : 'SS income';
+  document.getElementById('th-ss').style.display        = hasIncome ? '' : 'none';
+  document.getElementById('th-fixed').style.display     = hasFixed ? '' : 'none';
+  document.getElementById('th-once').style.display      = hasOneTime ? '' : 'none';
+  document.getElementById('th-seq').style.display       = isHistory ? '' : 'none';
   document.getElementById('th-real').style.display      = showInflation ? '' : 'none';
   document.getElementById('th-guardrail').style.display = guardrailsOn ? '' : 'none';
   document.getElementById('yr-table-title').innerHTML = showInflation
     ? 'Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">(inflation-adjusted spend &amp; SS)</span>'
-    : 'Yearly breakdown';
+    : `Yearly breakdown${isHistory ? ' <span style="font-size:11px;font-weight:400;color:#6b7280;">(today\'s dollars)</span>' : ''}`;
 
   document.getElementById('yr-tbody').innerHTML = rows.map((r, i) => {
     const retCls      = r.annualReturn >= 0 ? 'green' : 'red';
@@ -2302,9 +2758,11 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
     const rowClass    = r.guardrailEvent === 'boost' ? ' class="guardrail-boost"'
                       : r.guardrailEvent === 'cut'   ? ' class="guardrail-cut"'
                       : '';
-    const inflTd      = isBacktest ? `<td class="muted">${fmtPct(r.inflation * 100)}</td>` : '';
-    const seqTd       = showSeq ? `<td>${r.seqYr}</td>` : '';
-    const ssTd        = showSS ? `<td>${fmtD(r.yearSS)}</td>` : '';
+    const inflTd      = isHistory ? `<td class="muted">${fmtPct(r.inflation * 100)}</td>` : '';
+    const seqTd       = isHistory ? `<td>${r.seqYr}</td>` : '';
+    const incomeTd    = hasIncome ? `<td>${fmtD(r.yearIncome)}</td>` : '';
+    const fixedTd     = hasFixed ? `<td>${fmtD(r.yearFixed)}</td>` : '';
+    const oneTimeTd   = hasOneTime ? `<td class="${r.yearOneTime > 0 ? 'green' : r.yearOneTime < 0 ? 'red' : 'muted'}">${fmtD(r.yearOneTime)}</td>` : '';
     const realTd      = showInflation
       ? `<td class="muted">${fmtD(r.balance / r.deflator)}</td>`
       : '';
@@ -2315,8 +2773,10 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
       <td class="${retCls}">${fmtPct(r.annualReturn * 100)}</td>
       ${inflTd}
       <td>${fmtD(r.yearInterest)}</td>
-      ${ssTd}
-      <td>${withdrawalCell(r, rows[i - 1], showInflation || isBacktest)}</td>
+      ${incomeTd}
+      ${fixedTd}
+      <td>${withdrawalCell(r, rows[i - 1], showInflation || isHistory)}</td>
+      ${oneTimeTd}
       <td class="${netCls}">${fmtD(r.netChange)}</td>
       <td>${fmtD(r.balance)}</td>
       ${realTd}
@@ -2327,7 +2787,8 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
 
 showHistoryRange();
 initGuardrailPopup();
-calculate();
+initItems();
+loadState();
 </script>
 </body>
 </html>

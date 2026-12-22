@@ -12,52 +12,21 @@ A single-file, client-side web app that models how long a portfolio will last un
 
 You provide an invested/equity starting capital, an optional cash reserve, a monthly spending amount, and optional Social Security income. The calculator simulates your portfolio balance year by year for up to 40 years and tells you either when it runs out or what it grows to.
 
-Five return modes let you stress-test different scenarios:
+Four return modes let you stress-test different scenarios:
 
 ### Fixed rate
 
 Classic calculation using a single annual return rate, applied monthly via compound growth. Good for a quick baseline.
 
-### Historical sequence
+### Reshuffle
 
-Uses 14 real annual returns from a mixed-allocation portfolio starting in January 2012. The portfolio composition at the time the returns were recorded was:
+Plays the real market years since 1928 in a random order, using the same data and the same stock/bond, tech and fee settings as [Backtest](#backtest). Each year keeps its own stock, bond, T-bill and inflation figures together, and no year comes up twice in a run. Hit **Reshuffle ↺** for a new order, or **Run Analysis ▶** to run 500 at once and see the full distribution of outcomes.
 
-| Ticker | Allocation | Description |
-|--------|-----------|-------------|
-| VPU    | 30%       | Vanguard Utilities ETF |
-| IYF    | 25%       | iShares U.S. Financials ETF |
-| SCHD   | 15%       | Schwab U.S. Dividend Equity ETF |
-| IVV    | 10%       | iShares Core S&P 500 ETF |
-| VTI    | 5%        | Vanguard Total Stock Market ETF |
-| QQQ    | 5%        | Invesco Nasdaq-100 ETF |
-| SMH    | 5%        | VanEck Semiconductor ETF |
-| VGT    | 5%        | Vanguard Information Technology ETF |
-
-Returns are applied in order and cycle after year 14. The sequence captures the actual sequence-of-returns effect of this allocation — including a significant down year (~−21%) partway through the cycle.
-
-The 14 annual total returns are:
-
-| Seq | Year | Return | | Seq | Year | Return |
-|-----|------|--------|-|-----|------|--------|
-| 1   | 2012 | +11.9% | | 8   | 2019 | +39.8% |
-| 2   | 2013 | +32.9% | | 9   | 2020 | +30.9% |
-| 3   | 2014 | +16.4% | | 10  | 2021 | +34.2% |
-| 4   | 2015 | +0.3%  | | 11  | 2022 | −21.0% |
-| 5   | 2016 | +19.0% | | 12  | 2023 | +36.1% |
-| 6   | 2017 | +26.3% | | 13  | 2024 | +27.8% |
-| 7   | 2018 | −5.9%  | | 14  | 2025 | +28.9% |
-
-### Historical reshuffle
-
-Takes the same 14 historical returns but draws them in a random order, refilling and reshuffling the pool every 14 years. Hit **Reshuffle ↺** to run a new scenario.
-
-This is **bootstrapped resampling** — the outcome range is bounded by real historical experience rather than a theoretical distribution. Returns that never occurred historically cannot appear.
-
-Click **Run Analysis ▶** to run 500 shuffles at once and see the full distribution of outcomes.
+No single year can be better or worse than one that really happened, but the order can be. Shuffling also breaks up long stretches such as the inflation of the 1970s, which only Backtest keeps intact. Results are in today's dollars.
 
 ### Monte Carlo
 
-Samples annual returns from a **normal distribution** using your expected return and volatility assumptions. Unlike Historical reshuffle, Monte Carlo can produce return sequences outside the bounds of the historical dataset — including scenarios that have never occurred but are statistically plausible given the parameters you set.
+Samples annual returns from a **normal distribution** using your expected return and volatility assumptions. Unlike Reshuffle, Monte Carlo can produce return sequences outside the bounds of the historical dataset — including scenarios that have never occurred but are statistically plausible given the parameters you set.
 
 Four presets are provided as starting points:
 
@@ -65,7 +34,7 @@ Four presets are provided as starting points:
 |--------|----------------|------------|-------|
 | Equity | 10% | 17% | Approximates a broad equity index |
 | Balanced | 8% | 12% | Mixed equity/bond allocation |
-| Aggressive | 19% | 21% | Approximates the 2012–2025 historical dataset |
+| Aggressive | 12% | 20% | Stocks with some extra tech: Equity plus what a 25% tech tilt added in 1990–2025 (about 2 points of return, 3 of volatility) |
 | Stress Test | 10% | 28% | Market-average returns with elevated volatility |
 
 #### Monte Carlo inputs
@@ -92,16 +61,28 @@ After a large loss, `adjustedMean` is higher than the long-run mean — making r
 
 Retires you in every year since 1928 and shows which of those retirements would have lasted. It uses actual US returns and inflation, so the Great Depression and the 1970s are both in there.
 
-The ETFs in the 14-year dataset didn't exist for most of this period, so Backtest models the broad asset classes underneath instead:
+Few of today's funds existed for most of this period, so Backtest uses broad asset classes:
 
 | Series | What it is | Source |
 |--------|-----------|--------|
 | Stocks | S&P 500 including dividends | Aswath Damodaran, NYU Stern |
+| Tech (optional, from 1990) | Nasdaq-100 price change, without dividends | FRED |
 | Bonds | 10-year US Treasury | Aswath Damodaran, NYU Stern |
 | Cash reserve | 3-month T-bill, average rate for the year | Aswath Damodaran, NYU Stern |
 | Inflation | CPI-U, December to December | US Bureau of Labor Statistics |
 
 You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending and Social Security follow each year's actual inflation, up or down, so the manual inflation and cash-interest controls are hidden in this mode.
+
+#### Tech tilt
+
+**Tilt stocks toward tech from 1990** moves part of the stocks (5–100%, starting at 25%) into the Nasdaq-100 in every year since 1990, rebalanced yearly. Earlier years stay in the S&P 500. It is off by default.
+
+- **It is an extra bet, made in hindsight.** The S&P 500 already holds tech at its market size. The Nasdaq-100 grew 14.0% a year from 1990 to 2025 against 10.7% for the S&P 500, but it lost 73% from 2000 to 2002.
+- **It makes good retirements richer more than it makes plans safer.** For $500,000, $4,000 a month, $2,500 of Social Security after 80 months, a 60/40 mix and 25 years, a 50% tilt raises the start years that last from 52 to 53 of 74. A 2000 retirement runs out in year 14 instead of year 20.
+- **Few start years are fully affected.** With data through 2025, only 12 full 25-year retirements start in 1990 or later. Earlier ones get tech only for their years from 1990 on.
+- Leaving out dividends understates tech's return slightly.
+
+#### Reading the results
 
 - **Start-year grid** — one box per retirement. Pick one to load its chart, cards and yearly table.
 - **Only full histories count** — a start year counts toward the results only if the whole horizon has data. With data through 2025, that is 69 start years for 30 years (1928–1996) and 59 for 40 years.
@@ -118,21 +99,19 @@ This is a record of what happened, not a probability. Start years overlap heavil
 
 Each January a GitHub Action ([update-history.yml](.github/workflows/update-history.yml)) runs [scripts/update-history.mjs](scripts/update-history.mjs), which adds the finished year to `HISTORY` in `index.html` and pushes it to `main`. Start years and horizons adjust by themselves. The data stays inside `index.html` so the page still works as a single file.
 
-- **Sources:** returns from [Damodaran's page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html), CPI-U from [FRED](https://fred.stlouisfed.org/series/CPIAUCNS).
-- **Checks:** it stops without changing anything if the source layout changes, past figures no longer match, or a new number is implausible or doesn't fit independent Federal Reserve data (S&P 500 price, Treasury yields, T-bill rates). Years already in the table are never edited.
-- **By hand:** the **Update data** button in Backtest mode opens the workflow on GitHub, where the repo owner can press *Run workflow*. It can't start the run by itself, because that needs a GitHub token and anything on a public page can be copied. The app shows when the newest year was added.
+- **Sources:** returns from [Damodaran's page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html), [CPI-U](https://fred.stlouisfed.org/series/CPIAUCNS) and the [Nasdaq-100](https://fred.stlouisfed.org/series/NASDAQ100) from FRED.
+- **Checks:** it stops without changing anything if the source layout changes, past figures no longer match, or a new number is implausible or doesn't fit independent Federal Reserve data (S&P 500 price, Nasdaq Composite, Treasury yields, T-bill rates). Years already in the table are never edited.
+- **By hand:** the **Update data** button in Backtest and Reshuffle modes opens the workflow on GitHub, where the repo owner can press *Run workflow*. It can't start the run by itself, because that needs a GitHub token and anything on a public page can be copied. The app shows when the newest year was added.
 - **Timing:** runs repeat from January 14 until the year is in. If it is still missing in mid-February, the run fails.
 - **Test it:** run the workflow by hand from the Actions tab with *rehearse* ticked, or `node scripts/update-history.mjs --rehearse`. This rebuilds the latest year from the live sources and changes nothing.
-- **Limitation:** GitHub switches off schedules in public repositories after 60 days without activity. If that happens, the **Update data** button in Backtest mode opens the workflow's page: press *Enable workflow* if it is shown, then *Run workflow*.
-
-The 14 ETF returns used by the Historical modes are not part of this update.
+- **Limitation:** GitHub switches off schedules in public repositories after 60 days without activity. If that happens, the **Update data** button in Backtest and Reshuffle modes opens the workflow's page: press *Enable workflow* if it is shown, then *Run workflow*.
 
 #### Distinguishing the two simulation approaches
 
-| | Historical reshuffle | Monte Carlo |
+| | Reshuffle | Monte Carlo |
 |---|---|---|
 | Source of returns | Real historical years, reordered | Draws from a normal distribution |
-| Outcome range | Bounded by 14 historical values | Unbounded (subject to min/max caps) |
+| Outcome range | Each year bounded by what happened since 1928 | Unbounded (subject to min/max caps) |
 | Question it answers | What if real history repeats in a different order? | What if returns follow a statistical model with these parameters? |
 | Tail behavior | Only what history recorded | Configurable — depends on volatility assumption |
 
@@ -140,7 +119,7 @@ The 14 ETF returns used by the Historical modes are not part of this update.
 
 ## Distribution Analysis
 
-Available in both **Historical reshuffle** and **Monte Carlo** modes. Click **Run Analysis ▶** to run 500 simulations against your current inputs and visualize the spread of outcomes.
+Available in both **Reshuffle** and **Monte Carlo** modes. Click **Run Analysis ▶** to run 500 simulations against your current inputs and visualize the spread of outcomes.
 
 All 500 runs always simulate to the maximum 40-year horizon. The displayed results — survival rates, depletion counts, table rows — are trimmed to whatever horizon you have selected. Changing the horizon after running analysis updates the display without re-running the simulations, so you can explore different planning windows against the same set of runs.
 
@@ -177,17 +156,57 @@ Click any bar or dot in the scatter plot to load that specific run into the main
 
 ---
 
+## Fixed Costs & Changes
+
+Monthly spend, Social Security and savings describe an ordinary month. This section adds what isn't ordinary. Each item has its own dates, chosen as a calendar month and year and counted from the current month.
+
+| Item | What it does | Inflation | Guardrails |
+|------|--------------|-----------|------------|
+| **Fixed cost** | A payment such as a mortgage or car loan, **on top of** monthly spend, until its last payment | Never raises it | Never cut it |
+| **Spending change** | Raises or lowers monthly spend for a period (enter a negative amount to lower it) | Rises with it | Move it along with monthly spend |
+| **Income** | A pension, rent or part-time work | Flat, or rising if you tick the box | Not affected |
+| **One-time** | A single expense, or money coming in such as a house sale | Entered in today's dollars | Left out of the withdrawal rate |
+
+- Enter monthly spend **without** the fixed costs. The note under it shows the two added together.
+- Income beyond a month's costs isn't added to savings. One-time money coming in is added to the invested sleeve.
+- Every item says where it falls in the plan, and warns when its dates leave it out (already over, or after the horizon).
+- In Backtest and Reshuffle the dates become years of retirement: a mortgage with 7 years left runs through the first 7 years of every start year, and those years' actual inflation wears it down.
+- Taxes are not modeled.
+
+The yearly table gains a **Fixed costs** column (already part of Withdrawals) and a **One-time** column when they are used.
+
+---
+
+## Comparing Plans
+
+**Pin to compare**, at the top of the balance chart, keeps the current plan on screen while you change the inputs. You then see:
+
+- what you changed, in words
+- both plans' results side by side in today's dollars, with the difference
+- the pinned plan as a dotted line on the chart
+
+Both plans always go through the same markets: the same historical start years, or the very same random paths. Any difference therefore comes from the plan and not from luck. Changing the return mode, the horizon or the start year changes it for both. **Go back to pinned** restores the pinned inputs.
+
+---
+
+## Saved Inputs
+
+Inputs, fixed costs and the pinned plan are saved in your browser's local storage and are there when you come back. They stay on that browser and device and are never sent anywhere. Clearing the browser's site data removes them, and **Start over** resets everything to the defaults.
+
+---
+
 ## Spending Guardrails
 
-An optional toggle in the Adjustments section. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement. Both rates count only what savings must cover after Social Security.
+An optional toggle in the Adjustments section. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement. Both rates count only what savings must cover after Social Security and other income, with fixed costs included and one-time amounts left out.
 
 - If the current withdrawal rate falls below 80% of IWR, spending is **boosted by 10%** (you can afford to spend more)
 - If the current withdrawal rate exceeds 120% of IWR, spending is **cut by 10%** (the portfolio needs protection)
 - Cuts stop at **70% of the plan** in today's dollars
 - **Raise spending up to** sets how far boosts can go, from 100% to 150% of the plan in today's dollars, or no limit (the default). At 100% you never spend more than planned, but spending can still climb back to the plan after a cut
+- Fixed costs are never cut or raised. When one ends, or income starts, withdrawals drop, so guardrails may raise spending. Use the limit above to prevent that
 - If Social Security covers all spending in the first year there is no starting rate to compare with, so spending stays on plan
 
-A plan that lasts with guardrails may only do so by spending less. Backtest, Historical reshuffle and Monte Carlo therefore also show how often it would have lasted **without cuts**, and Backtest shows the lowest spending reached.
+A plan that lasts with guardrails may only do so by spending less. Backtest, Reshuffle and Monte Carlo therefore also show how often it would have lasted **without cuts**, and Backtest shows the lowest spending reached.
 
 Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
 
@@ -197,7 +216,7 @@ A change carries forward, so spending stays off plan in later years too. In ever
 
 ## Inflation Adjustment
 
-An optional toggle in the Adjustments section. When enabled, a slider sets the annual inflation rate (0–10%, default 3.0%).
+An optional toggle in the Adjustments section. When enabled, a slider sets the annual inflation rate (0–10%, default 3.0%). It applies to Fixed rate and Monte Carlo. Backtest and Reshuffle use each year's actual inflation instead.
 
 ### What it adjusts
 
@@ -207,21 +226,21 @@ An optional toggle in the Adjustments section. When enabled, a slider sets the a
 
 ### Why this doesn't double-count returns
 
-The 14 historical returns used by this calculator are **nominal** — inflation was already embedded in the market performance of those years. Applying a separate inflation rate to spending is therefore correct: you're modeling a portfolio that grows at historical nominal rates while expenses rise in nominal terms alongside them.
+The rates you enter for Fixed rate and Monte Carlo are **nominal**: they include inflation, as market returns are usually quoted. Raising spending with inflation is therefore correct, because the portfolio and the expenses both grow in nominal terms.
 
 ### Real value outputs
 
 When inflation is active, two additional outputs appear:
 
 - **Real value at yr N stat card** — the nominal final balance deflated back to today's purchasing power
-- **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars (not in Backtest, where the whole table already is)
+- **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars (not in Backtest or Reshuffle, where the whole table already is)
 - **Chart tooltip** — hovering over any year on the single-run balance chart shows both the nominal balance and its real value in today's dollars
 
 ---
 
 ## Safe Spend Finder
 
-Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a target survival probability (e.g. 90%) and click **Find ▶**. In Backtest mode the search runs over the historical start years, so the answer is exact. In the other two modes the calculator uses binary search over 500-run batches to find the highest monthly spend that meets the target, then verifies the result with a second 500-run pass. The result shows the safe spend amount and the verified survival rate.
+Available in Reshuffle, Monte Carlo and Backtest modes. Enter a target survival probability (e.g. 90%) and click **Find ▶**. In Backtest mode the search runs over the historical start years, so the answer is exact. In the other two modes the calculator uses binary search over 500-run batches to find the highest monthly spend that meets the target, then verifies the result with a second 500-run pass. The result shows the safe spend amount and the verified survival rate.
 
 ---
 
@@ -232,13 +251,15 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 | Starting capital | Your invested/equity sleeve value in dollars |
 | Cash reserve | Separate cash sleeve included in total portfolio balance |
 | Cash interest | Annual cash-sleeve interest rate (0–8%) |
-| Monthly spend | Your spending in today's dollars (grown by inflation if enabled) |
+| Monthly spend | Your spending in today's dollars (grown by inflation if enabled), without fixed costs |
 | Planning horizon | 10, 15, 20, 25, 30, or 40 years |
 | Annual rate | Fixed return rate (Fixed rate mode only) |
-| Stocks / bonds | Backtest mode — share of the invested sleeve in stocks; the rest is in 10-year Treasuries |
-| Yearly fees | Backtest mode — annual fee taken off returns (0–2%) |
+| Stocks / bonds | Backtest and Reshuffle modes — share of the invested sleeve in stocks; the rest is in 10-year Treasuries |
+| Tilt stocks toward tech | Backtest and Reshuffle modes — optional; share of stocks (5–100%) held in the Nasdaq-100 from 1990 |
+| Yearly fees | Backtest and Reshuffle modes — annual fee taken off returns (0–2%) |
 | SS payment | Monthly Social Security income in today's dollars |
 | SS starts in | How many months until SS payments begin (0–120 months) |
+| Fixed costs & changes | Any number of fixed costs, spending changes, incomes and one-time amounts, each with its own dates |
 | Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
 | Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift, never below 70% of plan |
 | Raise spending up to | With guardrails on — highest spending that boosts can reach, 100–150% of plan or no limit (default) |
@@ -254,17 +275,19 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 
 **Stat cards** — balance at horizon (or depletion year), investment gains across equity and cash sleeves (gains minus losses, so it can be negative), balance change after withdrawals (% of starting savings), SS income received if applicable, and real value in today's dollars if inflation is enabled.
 
-**Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering anywhere over the chart shows that point's year and balance, plus its real value in today's dollars when inflation is enabled. The year is the historical one in Backtest mode; the other modes count from the current year and name the historical year whose return was used.
+**Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering anywhere over the chart shows that point's year and balance, plus its real value in today's dollars when inflation is enabled. The year is the historical one in Backtest mode. The other modes count from the current year, and Reshuffle also names the market year it used.
 
 **Yearly breakdown table** — year-by-year detail including:
-- Sequence year (Historical sequence and Historical reshuffle modes)
+- Calendar year (Backtest) or the market year used (Reshuffle), with its inflation
 - Annual return applied
 - Investment gains (negative in losing years)
-- SS income received (inflation-adjusted when enabled)
+- SS and other income received (inflation-adjusted when enabled)
+- Fixed costs paid, if any (included in withdrawals)
 - Portfolio withdrawals (inflation-adjusted when enabled)
+- One-time amounts, if any
 - Net change
 - Ending balance
-- Real value in today's dollars (when inflation is enabled; Backtest shows every dollar column in today's dollars instead)
+- Real value in today's dollars (when inflation is enabled; Backtest and Reshuffle show every dollar column in today's dollars instead)
 - Guardrail events (highlighted rows when guardrails are enabled), with ▲ or ▼ on withdrawals in every year spending is above or below plan
 
 ---
@@ -273,7 +296,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 
 Each year's annual return is converted to a monthly compounding rate (`(1 + r)^(1/12) - 1`) and applied month by month to the invested/equity sleeve. The optional cash reserve compounds monthly at the selected cash interest rate. Portfolio withdrawals and SS income are processed each month against the current balances — so the timing of gains and losses within a year affects the result, rather than treating it as a year-end lump sum.
 
-Social Security income offsets spending each month first. Any remaining spending need is then covered by the cash reserve, then the invested/equity sleeve. If SS and/or the cash reserve fully cover monthly expenses, the invested sleeve is not drawn down during those months.
+Social Security and other income offset spending and fixed costs each month first. Any remaining spending need is then covered by the cash reserve, then the invested/equity sleeve. If SS and/or the cash reserve fully cover monthly expenses, the invested sleeve is not drawn down during those months.
 
 ---
 
@@ -291,4 +314,4 @@ Social Security income offsets spending each month first. Any remaining spending
 
 - Vanilla HTML, CSS, JavaScript — no build step, no framework
 - [Chart.js 4.4.1](https://www.chartjs.org/) via CDN for all charts
-- Fully client-side — no data leaves the browser
+- Fully client-side — inputs are saved in the browser's local storage and never leave it

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Adds each completed calendar year to the HISTORY table in index.html (Backtest mode).
+ * Adds each completed calendar year to the HISTORY table in index.html (Backtest and Reshuffle modes).
  * Runs by itself every January: see .github/workflows/update-history.yml
  *
  *   node scripts/update-history.mjs             add any missing years
@@ -30,14 +30,17 @@ const fred = id => `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`;
 const SOURCES = {
   'returns.html': 'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html',
   'cpi.csv':      fred('CPIAUCNS'), // CPI-U, not seasonally adjusted
+  'tech.csv':     fred('NASDAQ100'), // Nasdaq-100 price index, daily
   // Only used to cross-check a new year's returns:
   'sp500.csv':    fred('SP500'),    // S&P 500 price index, daily
   'bond10.csv':   fred('DGS10'),    // 10-year Treasury yield, daily
   'bill3.csv':    fred('DTB3'),     // 3-month T-bill rate, daily
+  'nasdaq.csv':   fred('NASDAQCOM'), // Nasdaq Composite, daily
 };
 const START = '// HISTORY-DATA-START', END = '// HISTORY-DATA-END';
-const SERIES = ['stocks', 'bonds', 'bills', 'infl'];
-const LIMITS = { stocks: [-60, 80], bonds: [-30, 50], bills: [0, 20], infl: [-15, 25] };
+const TECH_FROM = 1990; // rows from this year on carry a sixth number, the tech return
+const seriesFor = year => ['stocks', 'bonds', 'bills', 'infl', ...(year >= TECH_FROM ? ['tech'] : [])];
+const LIMITS = { stocks: [-60, 80], bonds: [-30, 50], bills: [0, 20], infl: [-15, 25], tech: [-70, 120] };
 const LATE = '02-15'; // still missing after this date means something is wrong, not just early
 
 const round = (n, places) => Number(n.toFixed(places));
@@ -51,8 +54,9 @@ function readTable(html) {
   const from = html.indexOf('\n', a) + 1, to = html.lastIndexOf('\n', b) + 1;
   const rows = [...html.slice(from, to).matchAll(/\[([^\]]+)\]/g)].map(m => {
     const n = m[1].split(',').map(Number);
-    if (n.length !== 5 || n.some(v => !Number.isFinite(v))) stop(`Bad HISTORY row: [${m[1]}]`);
-    return { year: n[0], stocks: n[1], bonds: n[2], bills: n[3], infl: n[4] };
+    const series = seriesFor(n[0]);
+    if (n.length !== series.length + 1 || n.some(v => !Number.isFinite(v))) stop(`Bad HISTORY row: [${m[1]}]`);
+    return { year: n[0], ...Object.fromEntries(series.map((s, i) => [s, n[i + 1]])) };
   });
   if (rows[0]?.year !== 1928) stop('HISTORY should start in 1928');
   rows.forEach((r, i) => { if (r.year !== 1928 + i) stop(`HISTORY skips or repeats a year near ${r.year}`); });
@@ -60,7 +64,7 @@ function readTable(html) {
 }
 
 function writeTable(html, table, rows) {
-  const cells = rows.map(r => `[${[r.year, ...SERIES.map(s => r[s])].join(',')}]`);
+  const cells = rows.map(r => `[${[r.year, ...seriesFor(r.year).map(s => r[s])].join(',')}]`);
   const lines = [];
   for (let i = 0; i < cells.length; i += 4) lines.push('  ' + cells.slice(i, i + 4).join(', '));
   return html.slice(0, table.from) + lines.join(',\n') + '\n' + html.slice(table.to);
@@ -121,16 +125,33 @@ function inflation(cpi, year) {
   return a && b ? round((b / a - 1) * 100, 1) : null;
 }
 
+/** The last close of a year, once the year is over: the series must reach its final days and go past them. */
+function yearEnd(series, year) {
+  const close = series.filter(([d]) => d.startsWith(`${year}-12-`)).at(-1);
+  return close && close[0] >= `${year}-12-28` && series.at(-1)[0] > `${year}-12-31` ? close[1] : null;
+}
+
+/** A price index's change over a year in percent, or null if the year isn't complete. */
+function priceChange(series, year) {
+  const a = yearEnd(series, year - 1), b = yearEnd(series, year);
+  return a && b ? (b / a - 1) * 100 : null;
+}
+
+function techReturn(tech, year) {
+  const change = priceChange(tech, year);
+  return change === null ? null : round(change, 2);
+}
+
 // ── Checks ───────────────────────────────────────────────────────────────────
 
 /** A few small revisions are normal and only reported. Many mean the source now measures something else. */
-function compareWithPast(rows, returns, cpi) {
+function compareWithPast(rows, returns, cpi, tech) {
   const changed = [];
   for (const r of rows) {
     if (!returns[r.year]) stop(`Damodaran's table no longer includes ${r.year}`);
-    const now = { ...returns[r.year], infl: inflation(cpi, r.year) };
-    for (const s of SERIES) {
-      if (now[s] === null) stop(`CPI data no longer covers ${r.year}`);
+    const now = { ...returns[r.year], infl: inflation(cpi, r.year), tech: techReturn(tech, r.year) };
+    for (const s of seriesFor(r.year)) {
+      if (now[s] === null) stop(`${s === 'tech' ? 'Nasdaq-100' : 'CPI'} data no longer covers ${r.year}`);
       if (Math.abs(now[s] - r[s]) > 0.051) changed.push(`${r.year} ${s}: have ${r[s]}, source now says ${now[s]}`);
     }
   }
@@ -138,27 +159,28 @@ function compareWithPast(rows, returns, cpi) {
   if (changed.length > 10) stop('Too many past figures differ; the source may have changed its columns or method');
 }
 
-function checkRow(row, { sp500, bond10, bill3 }) {
-  for (const s of SERIES) {
+function checkRow(row, { sp500, bond10, bill3, nasdaq }) {
+  for (const s of seriesFor(row.year)) {
     const [lo, hi] = LIMITS[s];
     if (!(row[s] >= lo && row[s] <= hi)) stop(`${row.year} ${s} of ${row[s]}% is outside the believable range`);
   }
   // Independent checks against market data from the Federal Reserve
-  const yearEnd = (series, y) => series.filter(([d]) => d.startsWith(`${y}-12-`)).at(-1)?.[1];
   const expect = (name, got, want, below, above) => {
-    if (!Number.isFinite(want)) stop(`No market data to check ${row.year} ${name} against`);
+    if (want === null || !Number.isFinite(want)) stop(`No market data to check ${row.year} ${name} against`);
     if (got < want - below || got > want + above) {
       stop(`${row.year} ${name} of ${got}% does not fit market data, which points to about ${want.toFixed(2)}%`);
     }
   };
   // Stocks: the index's price change, plus dividends on top
-  expect('stock return', row.stocks, (yearEnd(sp500, row.year) / yearEnd(sp500, row.year - 1) - 1) * 100, 0.5, 6);
+  expect('stock return', row.stocks, priceChange(sp500, row.year), 0.5, 6);
   // Bonds: a year's coupon plus the repricing of a 10-year bond at the new yield
   const c = yearEnd(bond10, row.year - 1) / 100, y = yearEnd(bond10, row.year) / 100, d = (1 + y) ** -10;
   expect('bond return', row.bonds, (c * (1 - d) / y + d - 1 + c) * 100, 0.75, 0.75);
   // T-bills: the year's average rate
   const rates = bill3.filter(([date]) => date.startsWith(`${row.year}-`)).map(([, v]) => v);
   expect('T-bill return', row.bills, rates.reduce((a, b) => a + b, 0) / rates.length, 0.75, 0.75);
+  // Tech: the wider Nasdaq Composite holds the same giants; since 2001 the two were at most 12 points apart
+  expect('tech return', row.tech, priceChange(nasdaq, row.year), 15, 15);
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
@@ -178,23 +200,23 @@ async function main() {
 
   const [page, ...csvs] = await Promise.all(Object.keys(SOURCES).map(load));
   const returns = parseReturns(page);
-  const [cpiRows, sp500, bond10, bill3] = csvs.map(parseCsv);
+  const [cpiRows, tech, sp500, bond10, bill3, nasdaq] = csvs.map(parseCsv);
   const cpi = new Map(cpiRows);
-  compareWithPast(known, returns, cpi);
+  compareWithPast(known, returns, cpi, tech);
 
   const rows = [...known];
   for (let year = known.at(-1).year + 1; year <= wantThrough; year++) {
-    const infl = inflation(cpi, year);
-    if (!returns[year] || infl === null) {
-      const msg = `${year} is not complete yet (returns: ${returns[year] ? 'yes' : 'no'}, December CPI: ${infl !== null ? 'yes' : 'no'}).`;
+    const infl = inflation(cpi, year), techYear = techReturn(tech, year);
+    if (!returns[year] || infl === null || techYear === null) {
+      const msg = `${year} is not complete yet (returns: ${returns[year] ? 'yes' : 'no'}, December CPI: ${infl !== null ? 'yes' : 'no'}, Nasdaq-100: ${techYear !== null ? 'yes' : 'no'}).`;
       if (year < lastFull || today.slice(5) >= LATE) stop(`${msg} It should be by now.`);
       console.log(`${msg} Will try again on the next run.`);
       break;
     }
-    const row = { year, ...returns[year], infl };
-    checkRow(row, { sp500, bond10, bill3 });
+    const row = { year, ...returns[year], infl, tech: techYear };
+    checkRow(row, { sp500, bond10, bill3, nasdaq });
     rows.push(row);
-    console.log(`${year}: stocks ${row.stocks}%, bonds ${row.bonds}%, T-bills ${row.bills}%, inflation ${row.infl}%`);
+    console.log(`${year}: stocks ${row.stocks}%, bonds ${row.bonds}%, T-bills ${row.bills}%, inflation ${row.infl}%, tech ${row.tech}%`);
   }
   if (rows.length === known.length) return;
 
