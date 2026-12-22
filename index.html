@@ -768,7 +768,7 @@
             <div>
               <div class="section-title">Adjustments</div>
             </div>
-            <button class="section-help" type="button" aria-label="Adjustments help" data-tooltip="Inflation adjustment increases spending and Social Security each year using the selected annual inflation rate. Spending guardrails compare each year's withdrawal rate, after Social Security, with the first year's: above 120% spending is cut 10%, below 80% it is raised 10%. Cuts never go below 70% of your plan.">?</button>
+            <button class="section-help" type="button" aria-label="Adjustments help" data-tooltip="Inflation adjustment increases spending and Social Security each year using the selected annual inflation rate. Spending guardrails compare each year's withdrawal rate, after Social Security, with the first year's: above 120% spending is cut 10%, below 80% it is raised 10%. Cuts never go below 70% of your plan. &quot;Raise spending up to&quot; limits how far raises can go: at 100% you never spend more than planned, but spending can still climb back to plan after a cut.">?</button>
           </div>
           <p class="mode-note" id="bt-inflation-note" style="display:none;">Spending and Social Security follow the actual US inflation of each year.</p>
           <div class="control-row" id="inflation-row" style="margin-bottom:0;">
@@ -795,6 +795,12 @@
             </label>
           </div>
           <div id="guardrails-panel" style="display:none;margin-top:14px;">
+            <div class="control-row">
+              <label for="raise-limit">Raise spending up to</label>
+              <input type="range" min="100" max="155" step="5" value="155" id="raise-limit" oninput="onInputChange()" />
+              <span class="range-val" id="raiseLimitVal">No limit</span>
+            </div>
+            <p class="mode-note" id="raise-limit-note"></p>
           </div>
         </section>
 
@@ -1080,6 +1086,24 @@ function onGuardrailsToggle() {
   onInputChange();
 }
 
+// Highest share of the plan that guardrail raises may reach; the slider's last stop means no limit
+function raiseLimitInput() {
+  const slider = document.getElementById('raise-limit');
+  return slider.value === slider.max ? Infinity : parseFloat(slider.value) / 100;
+}
+
+function showRaiseLimit() {
+  const limit   = raiseLimitInput();
+  const monthly = parseFloat(document.getElementById('monthly').value) || 0;
+  const text    = limit === Infinity ? 'No limit' : `${Math.round(limit * 100)}%`;
+  document.getElementById('raiseLimitVal').textContent = text;
+  document.getElementById('raise-limit').setAttribute('aria-valuetext', limit === Infinity ? text : `${text} of plan`);
+  document.getElementById('raise-limit-note').textContent =
+    limit === Infinity ? 'Good years can keep raising spending above your plan.'
+    : limit === 1      ? `Never above your plan of ${fmtD(monthly)} a month, before inflation. Spending can still climb back to it after a cut.`
+    : `At most ${fmtD(limit * monthly)} a month, before inflation.`;
+}
+
 function reshuffle() {
   // Always draw the full horizon so that lengthening it later reveals more of the same path
   shuffledSequence = mode === 'mc' ? buildFullMCSequence() : buildFullRandomSequence(FULL_YEARS);
@@ -1097,6 +1121,7 @@ function findSafeWithdrawal() {
   const inflationOn  = document.getElementById('inflation-toggle').checked;
   const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
   const guardrailsOn = document.getElementById('guardrails-toggle').checked;
+  const raiseLimit   = raiseLimitInput();
   const target       = parseFloat(document.getElementById('finder-target').value) / 100;
   if (capital <= 0 && cashReserve <= 0) return;
   const isMC      = mode === 'mc';
@@ -1119,7 +1144,7 @@ function findSafeWithdrawal() {
         const seq = isMC
           ? sampleNormalAnnualReturns(mcMean, mcVol, MAX_YEARS, mcMeanRev, mcMaxLoss, mcMaxGain).map(r => ({ r, origIdx: null }))
           : buildFullRandomSequence();
-        const r = simulateSequence(capital, spend, ssAmount, ssDelay, seq, null, inflationRate, guardrailsOn, cashReserve, cashRate);
+        const r = simulateSequence(capital, spend, ssAmount, ssDelay, seq, null, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate);
         if (!r.depleted) survived++;
       }
       return survived / RUNS;
@@ -1150,7 +1175,7 @@ function findSafeWithdrawal() {
       const seq = isMC
         ? sampleNormalAnnualReturns(mcMean, mcVol, MAX_YEARS, mcMeanRev, mcMaxLoss).map(r => ({ r, origIdx: null }))
         : buildFullRandomSequence();
-      const r = simulateSequence(capital, bestSpend, ssAmount, ssDelay, seq, null, inflationRate, guardrailsOn, cashReserve, cashRate);
+      const r = simulateSequence(capital, bestSpend, ssAmount, ssDelay, seq, null, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate);
       if (!r.depleted) verifiedSurvived++;
     }
     displayFinderResult(bestSpend, verifiedSurvived, RUNS, 'runs',
@@ -1260,7 +1285,7 @@ function setMode(m) {
 
 // ─── Core simulation ─────────────────────────────────────────────────────────
 
-function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate = 0, guardrailsOn = false, cashReserve = 0, cashRate = 0, years = MAX_YEARS) {
+function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate = 0, guardrailsOn = false, raiseLimit = Infinity, cashReserve = 0, cashRate = 0, years = MAX_YEARS) {
   const initialTotal = capital + cashReserve;
   const balData = [initialTotal];
   const yearRows = [];
@@ -1304,8 +1329,9 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
     if (IWR > 0 && totalBalanceBeforeWithdrawals > 0) {
       const CWR   = yearlyNeed(y, guardrailSpend, ssAmount * inflFactor) / totalBalanceBeforeWithdrawals;
       const floor = GUARDRAIL_FLOOR * monthly * inflFactor;
-      if (CWR < 0.8 * IWR) {
-        guardrailSpend *= 1.10; guardrailEvent = 'boost';
+      const ceiling = raiseLimit * monthly * inflFactor;
+      if (CWR < 0.8 * IWR && guardrailSpend < ceiling * 0.999999) {
+        guardrailSpend = Math.min(ceiling, guardrailSpend * 1.10); guardrailEvent = 'boost';
       } else if (CWR > 1.2 * IWR && guardrailSpend > floor * 1.000001) {
         guardrailSpend = Math.max(floor, guardrailSpend * 0.90); guardrailEvent = 'cut';
       }
@@ -1357,6 +1383,7 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
 // ─── Single-run calculate ────────────────────────────────────────────────────
 
 function calculate() {
+  showRaiseLimit();
   if (mode === 'backtest') { runBacktest(); return; }
   const capital       = parseFloat(document.getElementById('capital').value)   || 0;
   const cashReserve   = parseFloat(document.getElementById('cash-reserve').value) || 0;
@@ -1368,11 +1395,12 @@ function calculate() {
   const inflationOn   = document.getElementById('inflation-toggle').checked;
   const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
   const guardrailsOn  = document.getElementById('guardrails-toggle').checked;
+  const raiseLimit    = raiseLimitInput();
   const initialTotal  = capital + cashReserve;
   if (initialTotal <= 0 || monthly <= 0) return;
 
   const { balData, yearRows, depleted, depletedYear, totalInterest, totalSS, finalBal } =
-    simulateSequence(capital, monthly, ssAmount, ssDelay, shuffledSequence, fixedRate, inflationRate, guardrailsOn, cashReserve, cashRate);
+    simulateSequence(capital, monthly, ssAmount, ssDelay, shuffledSequence, fixedRate, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate);
 
   // Build labels
   const labels = ['Start'];
@@ -1438,7 +1466,7 @@ function backtestInputs() {
     capital: num('capital'), cashReserve: num('cash-reserve'), monthly: num('monthly'),
     ssAmount: num('ss-amount'), ssDelay: num('ss-delay'),
     stocks: num('bt-stocks') / 100, fee: num('bt-fee') / 100,
-    guardrailsOn: document.getElementById('guardrails-toggle').checked,
+    guardrailsOn: document.getElementById('guardrails-toggle').checked, raiseLimit: raiseLimitInput(),
   };
 }
 
@@ -1448,7 +1476,7 @@ function backtestRun(inp, monthly, s, years) {
     r: (1 + inp.stocks * h.stocks + (1 - inp.stocks) * h.bonds) * (1 - inp.fee) - 1,
     origIdx: h.year, infl: h.infl, cash: h.bills,
   }));
-  const run = simulateSequence(inp.capital, monthly, inp.ssAmount, inp.ssDelay, seq, null, 0, inp.guardrailsOn, inp.cashReserve, 0, years);
+  const run = simulateSequence(inp.capital, monthly, inp.ssAmount, inp.ssDelay, seq, null, 0, inp.guardrailsOn, inp.raiseLimit, inp.cashReserve, 0, years);
   // Compare start years in today's dollars; $1 in 1996 is not $1 in 1966
   const nominalData = run.balData;
   const balData = nominalData.map((b, i) => i === 0 || !run.yearRows[i - 1] ? b : Math.round(b / run.yearRows[i - 1].deflator));
@@ -1669,6 +1697,7 @@ function runMonteCarloAnalysis() {
   const inflationOn   = document.getElementById('inflation-toggle').checked;
   const inflationRate = inflationOn ? parseFloat(document.getElementById('inflation-rate').value) / 100 : 0;
   const guardrailsOn  = document.getElementById('guardrails-toggle').checked;
+  const raiseLimit    = raiseLimitInput();
   if (capital + cashReserve <= 0 || monthly <= 0) return;
 
   const isMC      = mode === 'mc';
@@ -1683,10 +1712,10 @@ function runMonteCarloAnalysis() {
     const seq = isMC
       ? sampleNormalAnnualReturns(mcMean, mcVol, FULL_YEARS, mcMeanRev, mcMaxLoss, mcMaxGain).map(r => ({ r, origIdx: null }))
       : buildFullRandomSequence(FULL_YEARS);
-    const result = simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate, guardrailsOn, cashReserve, cashRate, FULL_YEARS);
+    const result = simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate, guardrailsOn, raiseLimit, cashReserve, cashRate, FULL_YEARS);
     // The same path with steady spending, to show what the guardrail cuts are doing
     const steady = guardrailsOn
-      ? simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate, false, cashReserve, cashRate, FULL_YEARS)
+      ? simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, inflationRate, false, Infinity, cashReserve, cashRate, FULL_YEARS)
       : null;
     mcRuns.push({ seq, ...result, steadyDepletedYear: steady ? steady.depletedYear : undefined });
   }

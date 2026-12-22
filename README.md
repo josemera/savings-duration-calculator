@@ -183,7 +183,8 @@ An optional toggle in the Adjustments section. When enabled, monthly spending ad
 
 - If the current withdrawal rate falls below 80% of IWR, spending is **boosted by 10%** (you can afford to spend more)
 - If the current withdrawal rate exceeds 120% of IWR, spending is **cut by 10%** (the portfolio needs protection)
-- Cuts stop at **70% of the plan** in today's dollars. Boosts have no upper limit
+- Cuts stop at **70% of the plan** in today's dollars
+- **Raise spending up to** sets how far boosts can go, from 100% to 150% of the plan in today's dollars, or no limit (the default). At 100% you never spend more than planned, but spending can still climb back to the plan after a cut
 - If Social Security covers all spending in the first year there is no starting rate to compare with, so spending stays on plan
 
 A plan that lasts with guardrails may only do so by spending less. Backtest, Historical reshuffle and Monte Carlo therefore also show how often it would have lasted **without cuts**, and Backtest shows the lowest spending reached.
@@ -240,6 +241,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 | SS starts in | How many months until SS payments begin (0–120 months) |
 | Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
 | Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift, never below 70% of plan |
+| Raise spending up to | With guardrails on — highest spending that boosts can reach, 100–150% of plan or no limit (default) |
 | Expected return | Monte Carlo mode — annual mean return (%) |
 | Annual volatility | Monte Carlo mode — standard deviation of annual returns (%) |
 | Mean reversion | Monte Carlo mode — strength of pull back toward mean after outliers (0–0.5) |
