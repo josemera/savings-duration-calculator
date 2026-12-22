@@ -407,6 +407,24 @@
   .green { color: #4ade80; } .red { color: #f87171; } .blue { color: #7dd3fc; } .muted { color: var(--muted-soft); }
   tr.guardrail-boost td { background: rgba(52,211,153,0.08); }
   tr.guardrail-cut   td { background: rgba(248,113,113,0.08); }
+  .guardrail-mark {
+    font: inherit; color: inherit; background: none; border: 0; border-radius: 6px;
+    margin: -6px; padding: 6px; cursor: help;
+  }
+  .guardrail-mark:focus-visible { outline: 2px solid rgba(56, 189, 248, 0.45); }
+  .guardrail-mark .arrow { font-size: 10px; margin-right: 5px; }
+  /* Sits in the body because the table clips anything that sticks out of it */
+  .guardrail-pop {
+    position: fixed; z-index: 90; width: min(270px, calc(100vw - 16px)); padding: 12px 14px;
+    border-radius: 14px; border: 1px solid rgba(148, 184, 226, 0.2); background: rgba(8, 18, 31, 0.98);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.34); color: #b7c8da; font-size: 12px; line-height: 1.5;
+    pointer-events: none;
+  }
+  .guardrail-pop[hidden] { display: none; }
+  .guardrail-pop strong { display: block; margin-bottom: 6px; }
+  .guardrail-pop div { display: flex; justify-content: space-between; gap: 12px; }
+  .guardrail-pop div span:last-child { color: #e2e8f0; white-space: nowrap; }
+  .guardrail-pop p { margin: 6px 0 0; color: var(--muted-soft); }
 
   .mc-section {
     background: linear-gradient(180deg, rgba(7, 18, 31, 0.96), rgba(10, 22, 39, 0.92));
@@ -879,6 +897,7 @@
     </main>
   </div>
 </div>
+<div class="guardrail-pop" id="guardrail-pop" aria-hidden="true" hidden></div>
 
 <script>
 const HISTORICAL_RETURN_YEARS = [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
@@ -1291,6 +1310,7 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
     const adjustedSpend = guardrailsOn ? guardrailSpend : monthly * inflFactor;
     const adjustedSS    = ssAmount * inflFactor;   // SS grows from today's dollars (COLA from yr 0)
     let yearInterest = 0, yearSS = 0, yearWithdraw = 0;
+    let planWithdraw = 0; // what the same months would have taken without guardrails
     const startBalance = balance + cashBalance;
 
     for (let m = 0; m < 12; m++) {
@@ -1305,6 +1325,7 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
       yearInterest += interest + cashInterest;
       yearSS += ss;
       yearWithdraw += cashWithdraw + portfolioWithdraw;
+      planWithdraw += Math.max(0, monthly * inflFactor - ss);
       cashBalance = Math.max(0, cashBalance + cashInterest - cashWithdraw);
       balance = Math.max(0, balance + interest - portfolioWithdraw);
     }
@@ -1314,7 +1335,7 @@ function simulateSequence(capital, monthly, ssAmount, ssDelay, seq, fixedRate, i
     priceIndex *= 1 + yearInflation;
     prevInflation = yearInflation;
     yearRows.push({ year: y+1, seqYr, annualReturn, yearInterest, yearSS, yearWithdraw, netChange, balance: totalBalance,
-      monthlySpend: guardrailsOn ? guardrailSpend : null, guardrailEvent,
+      monthlySpend: guardrailsOn ? guardrailSpend : null, guardrailEvent, planWithdraw,
       inflation: yearInflation, deflator: priceIndex, planShare: adjustedSpend / (monthly * inflFactor) });
     balData.push(Math.round(totalBalance));
     // Checked here as well so that running out in the final year counts as depleted
@@ -1520,6 +1541,7 @@ function rowsInTodaysDollars(rows, startBalance) {
     return { ...r, balance, yearWithdraw, netChange,
       yearInterest: netChange + yearWithdraw,
       yearSS: r.yearSS / startIndex,
+      planWithdraw: r.planWithdraw / startIndex,
       monthlySpend: r.monthlySpend === null ? null : r.monthlySpend / startIndex };
   });
 }
@@ -2166,7 +2188,56 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
 
 // ─── Year table ──────────────────────────────────────────────────────────────
 
+// Withdrawals cell. While guardrails hold spending off plan it carries an arrow and explains itself on hover.
+function withdrawalCell(row, prevRow) {
+  const share = row.planShare;
+  if (row.monthlySpend === null || Math.abs(share - 1) < 0.0005) return fmtD(row.yearWithdraw);
+  const up      = share > 1;
+  const pct     = n => `${parseFloat(Math.abs(n * 100).toFixed(1))}%`;
+  const title   = `Spending ${pct(share - 1)} ${up ? 'above' : 'below'} plan`;
+  const effect  = Math.round(row.yearWithdraw - row.planWithdraw);
+  const change  = pct(share / (prevRow ? prevRow.planShare : 1) - 1);
+  const why     = row.guardrailEvent === 'boost' ? `Guardrails raised spending ${change} this year.`
+                : row.guardrailEvent === 'cut'   ? `Guardrails cut spending ${change} this year.`
+                : 'No new change this year; carried over from earlier years.';
+  const lines = [
+    ['Planned spending', `${fmtD(row.monthlySpend / share)} / mo`],
+    ['With guardrails', `${fmtD(row.monthlySpend)} / mo`],
+    ['Effect on withdrawals', `${effect > 0 ? '+' : ''}${fmtD(effect)} / yr`],
+  ];
+  const popup = `<strong class="${up ? 'green' : 'red'}">${title}</strong>` +
+    lines.map(([label, value]) => `<div><span>${label}</span><span>${value}</span></div>`).join('') + `<p>${why}</p>`;
+  const spoken = `${fmtD(row.yearWithdraw)}. ${title}. ${lines.map(l => l.join(' ')).join('. ')}. ${why}`;
+  return `<button type="button" class="guardrail-mark" aria-label="${spoken}" data-popup="${popup.replace(/"/g, '&quot;')}">` +
+    `<span class="arrow ${up ? 'green' : 'red'}">${up ? '▲' : '▼'}</span>${fmtD(row.yearWithdraw)}</button>`;
+}
+
+function hideGuardrailPopup() { document.getElementById('guardrail-pop').hidden = true; }
+
+function showGuardrailPopup(mark) {
+  const pop = document.getElementById('guardrail-pop');
+  pop.innerHTML = mark.dataset.popup;
+  pop.hidden = false;
+  const at = mark.getBoundingClientRect(), gap = 6, edge = 8;
+  const below = at.bottom + gap;
+  pop.style.top  = `${below + pop.offsetHeight + edge > window.innerHeight ? Math.max(edge, at.top - gap - pop.offsetHeight) : below}px`;
+  pop.style.left = `${Math.min(Math.max(edge, at.right - pop.offsetWidth), document.documentElement.clientWidth - pop.offsetWidth - edge)}px`;
+}
+
+function initGuardrailPopup() {
+  const body = document.getElementById('yr-tbody');
+  const onMark = show => e => {
+    const mark = e.target.closest('.guardrail-mark');
+    if (mark) show(mark);
+  };
+  ['mouseover', 'focusin', 'click'].forEach(type => body.addEventListener(type, onMark(showGuardrailPopup)));
+  ['mouseout', 'focusout'].forEach(type => body.addEventListener(type, onMark(hideGuardrailPopup)));
+  window.addEventListener('scroll', hideGuardrailPopup, true); // the popup is fixed, so it would drift off its row
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideGuardrailPopup(); });
+}
+
 function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
+  hideGuardrailPopup();
   const isBacktest = mode === 'backtest';
   const showSeq = mode === 'seq' || mode === 'rand' || isBacktest;
   const showInflation = inflationRate > 0; // Backtest rows are already in today's dollars
@@ -2181,7 +2252,7 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
     ? 'Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">(inflation-adjusted spend &amp; SS)</span>'
     : 'Yearly breakdown';
 
-  document.getElementById('yr-tbody').innerHTML = rows.map(r => {
+  document.getElementById('yr-tbody').innerHTML = rows.map((r, i) => {
     const retCls      = r.annualReturn >= 0 ? 'green' : 'red';
     const netCls      = r.netChange    >= 0 ? 'green' : 'red';
     const rowClass    = r.guardrailEvent === 'boost' ? ' class="guardrail-boost"'
@@ -2201,7 +2272,7 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
       ${inflTd}
       <td>${fmtD(r.yearInterest)}</td>
       ${ssTd}
-      <td>${fmtD(r.yearWithdraw)}</td>
+      <td>${withdrawalCell(r, rows[i - 1])}</td>
       <td class="${netCls}">${fmtD(r.netChange)}</td>
       <td>${fmtD(r.balance)}</td>
       ${realTd}
@@ -2211,6 +2282,7 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
 }
 
 showHistoryRange();
+initGuardrailPopup();
 calculate();
 </script>
 </body>

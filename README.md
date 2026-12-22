@@ -190,6 +190,8 @@ A plan that lasts with guardrails may only do so by spending less. Backtest, His
 
 Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
 
+A change carries forward, so spending stays off plan in later years too. In every such year the Withdrawals amount is marked **▲** (above plan) or **▼** (below plan). Hover, tap or tab to it to see planned spending, spending with guardrails and the effect on that year's withdrawals.
+
 ---
 
 ## Inflation Adjustment
@@ -261,7 +263,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 - Net change
 - Ending balance
 - Real value in today's dollars (when inflation is enabled; Backtest shows every dollar column in today's dollars instead)
-- Guardrail events (highlighted rows when guardrails are enabled)
+- Guardrail events (highlighted rows when guardrails are enabled), with ▲ or ▼ on withdrawals in every year spending is above or below plan
 
 ---
 
