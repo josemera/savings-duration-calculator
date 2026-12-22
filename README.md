@@ -107,7 +107,7 @@ You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending an
 - **Only full histories count** — a start year counts toward the results only if the whole horizon has data. With data through 2025, that is 69 start years for 30 years (1928–1996) and 59 for 40 years.
 - **Newer start years** — shown in their own group as running balances: gray if still going, red if the money already ran out. They are left out of the survival count, safe spending, median lines and distribution charts, because failures show up early while successes take the whole horizon to confirm.
 - **One year or all of them** — pick a start year to see that retirement on its own. Pick it again, or press **✕ Clear** on the chart, to go back to the median and percentiles of all start years.
-- **Today's dollars** — balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. The yearly table shows both nominal and real balances.
+- **Today's dollars** — balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. So is every dollar amount in the yearly table, so withdrawals can be checked directly against your monthly spend. Its gains are what investments earned after inflation, which can be negative in a year with a positive return.
 - **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut.
 
 With no fees or Social Security, a 60/40 mix and a 4% starting withdrawal lasted 30 years in 68 of 69 start years. 1966 was the exception, and the highest rate that always lasted was 3.9%.
@@ -211,7 +211,7 @@ The 14 historical returns used by this calculator are **nominal** — inflation 
 When inflation is active, two additional outputs appear:
 
 - **Real value at yr N stat card** — the nominal final balance deflated back to today's purchasing power
-- **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars
+- **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars (not in Backtest, where the whole table already is)
 - **Chart tooltip** — hovering over any year on the single-run balance chart shows both the nominal balance and its real value in today's dollars
 
 ---
@@ -260,7 +260,7 @@ Available in Historical reshuffle, Monte Carlo and Backtest modes. Enter a targe
 - Portfolio withdrawals (inflation-adjusted when enabled)
 - Net change
 - Ending balance
-- Real value in today's dollars (when inflation is enabled)
+- Real value in today's dollars (when inflation is enabled; Backtest shows every dollar column in today's dollars instead)
 - Guardrail events (highlighted rows when guardrails are enabled)
 
 ---

@@ -861,7 +861,7 @@
                   <th id="th-seq">Seq yr</th>
                   <th>Return</th>
                   <th id="th-infl" style="display:none;">Inflation</th>
-                  <th>Investment gains</th>
+                  <th id="th-gains">Investment gains</th>
                   <th id="th-ss" style="display:none;">SS income</th>
                   <th>Withdrawals</th>
                   <th>Net change</th>
@@ -1506,6 +1506,24 @@ function toughestRunIdx() {
   return worst;
 }
 
+// Yearly rows in today's dollars. Spending and Social Security use the prices at the start of the year and
+// the balance those at its end, so the value inflation took off savings comes out of the gains. That keeps
+// every row adding up: gains - withdrawals = net change = this balance - last balance.
+function rowsInTodaysDollars(rows, startBalance) {
+  let prevBalance = startBalance;
+  return rows.map(r => {
+    const startIndex   = r.deflator / (1 + r.inflation);
+    const balance      = r.balance / r.deflator;
+    const yearWithdraw = r.yearWithdraw / startIndex;
+    const netChange    = balance - prevBalance;
+    prevBalance = balance;
+    return { ...r, balance, yearWithdraw, netChange,
+      yearInterest: netChange + yearWithdraw,
+      yearSS: r.yearSS / startIndex,
+      monthlySpend: r.monthlySpend === null ? null : r.monthlySpend / startIndex };
+  });
+}
+
 function runBacktest() {
   const inp = backtestInputs();
   if (inp.capital + inp.cashReserve <= 0 || inp.monthly <= 0) return;
@@ -1549,6 +1567,7 @@ function runBacktest() {
     `<div class="card"><div class="card-label">${label}</div><div class="card-value ${cls}">${value}</div>${sub ? `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${sub}</div>` : ''}</div>`;
   const run = everyRun[pickedIdx >= 0 ? pickedIdx : toughestRunIdx()];
   const outcome = backtestOutcome(run);
+  const tableRows = rowsInTodaysDollars(run.yearRows, inp.capital + inp.cashReserve);
   const cards = document.getElementById('cards');
 
   if (pickedIdx < 0) {
@@ -1587,7 +1606,7 @@ function runBacktest() {
       card(run.open ? `Balance, end of ${HISTORY[HISTORY.length - 1].year}` : `Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', "today's dollars") +
       card('Average inflation', `${avgInfl.toFixed(1)}%`, '', 'a year') +
       card(run.open ? 'Rank so far' : 'Rank', `Beat ${worse}%`, worse <= 25 ? 'red' : worse >= 75 ? 'green' : 'blue', run.open ? `of ${first}–${last} starts at yr ${run.years}` : 'of start years') +
-      (inp.ssAmount > 0 ? card('SS received', `$${fmt0(run.totalSS)}`) : '') +
+      (inp.ssAmount > 0 ? card('SS received', `$${fmt0(tableRows.reduce((s, r) => s + r.yearSS, 0))}`, '', "today's dollars") : '') +
       (inp.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '');
 
     const labels = ['Start'], tooltipLabels = [yearTitle(0)];
@@ -1599,7 +1618,7 @@ function runBacktest() {
   }
 
   drawScatter(activeScatterTab);
-  buildYearTable(run.yearRows, inp.ssAmount > 0, 0, inp.guardrailsOn);
+  buildYearTable(tableRows, inp.ssAmount > 0, 0, inp.guardrailsOn);
 
   let nav = '';
   if (pickedIdx >= 0) {
@@ -1609,7 +1628,7 @@ function runBacktest() {
       (next ? link(next.startYear, `${next.startYear} ▶`) : '');
   }
   document.getElementById('yr-table-title').innerHTML =
-    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">· ${pickedIdx < 0 ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
+    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">(today's dollars) · ${pickedIdx < 0 ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
 }
 
 // ─── MC Analysis ─────────────────────────────────────────────────────────────
@@ -2150,7 +2169,8 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
 function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
   const isBacktest = mode === 'backtest';
   const showSeq = mode === 'seq' || mode === 'rand' || isBacktest;
-  const showInflation = inflationRate > 0 || isBacktest;
+  const showInflation = inflationRate > 0; // Backtest rows are already in today's dollars
+  document.getElementById('th-gains').textContent       = isBacktest ? 'Gains after inflation' : 'Investment gains';
   document.getElementById('th-seq').textContent         = isBacktest ? 'Calendar' : 'Seq yr';
   document.getElementById('th-infl').style.display      = isBacktest ? '' : 'none';
   document.getElementById('th-ss').style.display        = showSS ? '' : 'none';
