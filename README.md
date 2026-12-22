@@ -190,7 +190,7 @@ A plan that lasts with guardrails may only do so by spending less. Backtest, His
 
 Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
 
-A change carries forward, so spending stays off plan in later years too. In every such year the Withdrawals amount is marked **▲** (above plan) or **▼** (below plan). Hover, tap or tab to it to see planned spending, spending with guardrails and the effect on that year's withdrawals.
+A change carries forward, so spending stays off plan in later years too. In every such year the Withdrawals amount is marked **▲** (above plan) or **▼** (below plan). Hover, tap or tab to it to see planned spending, spending with guardrails and the effect on that year's withdrawals. When inflation applies, each amount is given both in today's dollars and in the dollars of that year.
 
 ---
 

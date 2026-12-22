@@ -415,16 +415,19 @@
   .guardrail-mark .arrow { font-size: 10px; margin-right: 5px; }
   /* Sits in the body because the table clips anything that sticks out of it */
   .guardrail-pop {
-    position: fixed; z-index: 90; width: min(270px, calc(100vw - 16px)); padding: 12px 14px;
+    position: fixed; z-index: 90; max-width: calc(100vw - 16px); padding: 12px 14px;
     border-radius: 14px; border: 1px solid rgba(148, 184, 226, 0.2); background: rgba(8, 18, 31, 0.98);
     box-shadow: 0 18px 36px rgba(0, 0, 0, 0.34); color: #b7c8da; font-size: 12px; line-height: 1.5;
     pointer-events: none;
   }
   .guardrail-pop[hidden] { display: none; }
   .guardrail-pop strong { display: block; margin-bottom: 6px; }
-  .guardrail-pop div { display: flex; justify-content: space-between; gap: 12px; }
-  .guardrail-pop div span:last-child { color: #e2e8f0; white-space: nowrap; }
-  .guardrail-pop p { margin: 6px 0 0; color: var(--muted-soft); }
+  .guardrail-pop .amounts { display: grid; gap: 0 14px; }
+  .guardrail-pop .amounts span { color: #e2e8f0; text-align: right; white-space: nowrap; }
+  .guardrail-pop .amounts .label { color: inherit; text-align: left; }
+  .guardrail-pop .amounts .head { color: var(--muted-soft); font-size: 11px; }
+  /* No say in the popup's width, so the note wraps to fit the amounts */
+  .guardrail-pop p { margin: 6px 0 0; color: var(--muted-soft); width: 0; min-width: 100%; }
 
   .mc-section {
     background: linear-gradient(180deg, rgba(7, 18, 31, 0.96), rgba(10, 22, 39, 0.92));
@@ -2189,25 +2192,37 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
 // ─── Year table ──────────────────────────────────────────────────────────────
 
 // Withdrawals cell. While guardrails hold spending off plan it carries an arrow and explains itself on hover.
-function withdrawalCell(row, prevRow) {
+// With inflation, amounts are given both in today's dollars and in the dollars of that year.
+function withdrawalCell(row, prevRow, withInflation) {
   const share = row.planShare;
   if (row.monthlySpend === null || Math.abs(share - 1) < 0.0005) return fmtD(row.yearWithdraw);
   const up      = share > 1;
   const pct     = n => `${parseFloat(Math.abs(n * 100).toFixed(1))}%`;
   const title   = `Spending ${pct(share - 1)} ${up ? 'above' : 'below'} plan`;
-  const effect  = Math.round(row.yearWithdraw - row.planWithdraw);
   const change  = pct(share / (prevRow ? prevRow.planShare : 1) - 1);
   const why     = row.guardrailEvent === 'boost' ? `Guardrails raised spending ${change} this year.`
                 : row.guardrailEvent === 'cut'   ? `Guardrails cut spending ${change} this year.`
                 : 'No new change this year; carried over from earlier years.';
-  const lines = [
-    ['Planned spending', `${fmtD(row.monthlySpend / share)} / mo`],
-    ['With guardrails', `${fmtD(row.monthlySpend)} / mo`],
-    ['Effect on withdrawals', `${effect > 0 ? '+' : ''}${fmtD(effect)} / yr`],
+  const isBacktest = mode === 'backtest';
+  const priceIndex = row.deflator / (1 + row.inflation); // prices at the start of the year, which spending follows
+  // Backtest rows arrive in today's dollars, the other modes' rows in the dollars of their year
+  const units = !withInflation ? [['', 1]] : [
+    ["Today's dollars", isBacktest ? 1 : 1 / priceIndex],
+    [isBacktest ? `${row.seqYr} dollars` : `Year ${row.year} dollars`, isBacktest ? priceIndex : 1],
   ];
+  const signed = n => (Math.round(n) > 0 ? '+' : '') + fmtD(n);
+  const lines = [
+    ['Planned spending / mo', row.monthlySpend / share, fmtD],
+    ['With guardrails / mo', row.monthlySpend, fmtD],
+    ['Effect on withdrawals / yr', row.yearWithdraw - row.planWithdraw, signed],
+  ].map(([label, amount, fmt]) => [label, units.map(([, factor]) => fmt(amount * factor))]);
+  const head  = withInflation ? `<span></span>${units.map(([name]) => `<span class="head">${name}</span>`).join('')}` : '';
   const popup = `<strong class="${up ? 'green' : 'red'}">${title}</strong>` +
-    lines.map(([label, value]) => `<div><span>${label}</span><span>${value}</span></div>`).join('') + `<p>${why}</p>`;
-  const spoken = `${fmtD(row.yearWithdraw)}. ${title}. ${lines.map(l => l.join(' ')).join('. ')}. ${why}`;
+    `<div class="amounts" style="grid-template-columns:1fr${' auto'.repeat(units.length)};">${head}` +
+    lines.map(([label, values]) => `<span class="label">${label}</span>${values.map(v => `<span>${v}</span>`).join('')}`).join('') +
+    `</div><p>${why}</p>`;
+  const spoken = `${fmtD(row.yearWithdraw)}. ${title}. ` +
+    lines.map(([label, values]) => `${label}: ${values.map((v, i) => withInflation ? `${v} in ${units[i][0]}` : v).join(', ')}`).join('. ') + `. ${why}`;
   return `<button type="button" class="guardrail-mark" aria-label="${spoken}" data-popup="${popup.replace(/"/g, '&quot;')}">` +
     `<span class="arrow ${up ? 'green' : 'red'}">${up ? '▲' : '▼'}</span>${fmtD(row.yearWithdraw)}</button>`;
 }
@@ -2272,7 +2287,7 @@ function buildYearTable(rows, showSS, inflationRate = 0, guardrailsOn = false) {
       ${inflTd}
       <td>${fmtD(r.yearInterest)}</td>
       ${ssTd}
-      <td>${withdrawalCell(r, rows[i - 1])}</td>
+      <td>${withdrawalCell(r, rows[i - 1], showInflation || isBacktest)}</td>
       <td class="${netCls}">${fmtD(r.netChange)}</td>
       <td>${fmtD(r.balance)}</td>
       ${realTd}
