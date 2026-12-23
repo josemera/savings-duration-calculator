@@ -1,6 +1,6 @@
 # Savings Duration Calculator
 
-A single-file, client-side web app that models how long a portfolio will last under different return assumptions. No backend, no dependencies beyond Chart.js — just drop `index.html` anywhere and open it.
+A single-file, client-side web app that models how long a portfolio will last under different return assumptions. No backend, no dependencies beyond Chart.js — just drop `index.html` anywhere and open it. An optional second file, `home-prices.txt`, adds local house prices.
 
 ## Live demo
 
@@ -70,6 +70,7 @@ Few of today's funds existed for most of this period, so Backtest uses broad ass
 | Bonds | 10-year US Treasury | Aswath Damodaran, NYU Stern |
 | Cash reserve | 3-month T-bill, average rate for the year | Aswath Damodaran, NYU Stern |
 | Inflation | CPI-U, December to December | US Bureau of Labor Statistics |
+| House prices (used by [Home](#home)) | US house prices, before any selling costs | Aswath Damodaran, NYU Stern |
 
 You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending and Social Security follow each year's actual inflation, up or down, so the manual inflation and cash-interest controls are hidden in this mode.
 
@@ -100,7 +101,7 @@ This is a record of what happened, not a probability. Start years overlap heavil
 Each January a GitHub Action ([update-history.yml](.github/workflows/update-history.yml)) runs [scripts/update-history.mjs](scripts/update-history.mjs), which adds the finished year to `HISTORY` in `index.html` and pushes it to `main`. Start years and horizons adjust by themselves. The data stays inside `index.html` so the page still works as a single file.
 
 - **Sources:** returns from [Damodaran's page](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html), [CPI-U](https://fred.stlouisfed.org/series/CPIAUCNS) and the [Nasdaq-100](https://fred.stlouisfed.org/series/NASDAQ100) from FRED.
-- **Checks:** it stops without changing anything if the source layout changes, past figures no longer match, or a new number is implausible or doesn't fit independent Federal Reserve data (S&P 500 price, Nasdaq Composite, Treasury yields, T-bill rates). Years already in the table are never edited.
+- **Checks:** it stops without changing anything if the source layout changes, past figures no longer match, or a new number is implausible or doesn't fit independent Federal Reserve data (S&P 500 price, Nasdaq Composite, Treasury yields, T-bill rates, Case-Shiller house prices). Years already in the table are never edited.
 - **By hand:** the **Update data** button in Backtest and Reshuffle modes opens the workflow on GitHub, where the repo owner can press *Run workflow*. It can't start the run by itself, because that needs a GitHub token and anything on a public page can be copied. The app shows when the newest year was added.
 - **Timing:** runs repeat from January 14 until the year is in. If it is still missing in mid-February, the run fails.
 - **Test it:** run the workflow by hand from the Actions tab with *rehearse* ticked, or `node scripts/update-history.mjs --rehearse`. This rebuilds the latest year from the live sources and changes nothing.
@@ -177,6 +178,38 @@ The yearly table gains a **Fixed costs** column (already part of Withdrawals) an
 
 ---
 
+## Home
+
+**Use my home** counts your house as a way to pay for retirement. It is off by default. Its value is shown separately and never counts as savings until it is sold.
+
+| Input | What it does |
+|-------|--------------|
+| Worth today, Still owed | The house's value and the mortgage balance |
+| Mortgage payment | Which of your fixed costs is the mortgage. Its payments stop at the sale, and the balance goes down until then |
+| Selling costs | Share of the price lost to agents, fees and moving (default 7%) |
+| Sell | **Only if savings run low**, or **On a date** |
+| Low means under | Sells when savings hold fewer years of withdrawals than this (default 2). A planned sale is moved up if this happens first |
+| After the sale | Rent, buy a cheaper home, or neither. Rent rises with inflation and guardrails never cut it |
+| Other spending, + or − | What else changes after the move, such as property tax ending or cheaper living abroad |
+| House prices vs inflation | Fixed and Monte Carlo only: yearly growth above or below inflation |
+| ZIP code | Backtest and Reshuffle: uses local prices |
+
+- Rent, the new home and other spending are entered in today's dollars.
+- Results show how many retirements last with and without the house, how often it was sold and the typical year. A diamond on the chart and a ⌂ in the yearly table mark the sale.
+- Safe spending counts on the house, and in Backtest the amount without it is shown too.
+- Money from the sale goes into the invested sleeve. With guardrails on, it can undo earlier cuts but doesn't trigger raises above plan.
+- Not modeled: taxes on the sale, reverse mortgages, home equity loans, or a sale that takes longer than expected.
+
+### Local prices
+
+House prices differ a lot by area. Since 1991, the worst fall after inflation ranged from 7% to 51% across most ZIP areas, against 30% nationally. With a ZIP code, Backtest and Reshuffle use the [FHFA House Price Index](https://www.fhfa.gov/data/hpi) for its first three digits. Five-digit areas would be a closer match, but half of them have no data before 1991.
+
+- Local prices start in 1976 at the earliest. National prices fill in earlier years and any area without data.
+- The data is in `home-prices.txt`, loaded only when a ZIP is entered. The ZIP itself never leaves the browser. If the file can't be loaded, for example when `index.html` is opened straight from disk, national prices are used.
+- To add a new year, run `node scripts/update-home-prices.mjs` in spring, after FHFA publishes it. Until then that year uses national prices. National prices update with the yearly job above.
+
+---
+
 ## Comparing Plans
 
 **Pin to compare**, at the top of the balance chart, keeps the current plan on screen while you change the inputs. You then see:
@@ -210,7 +243,7 @@ A plan that lasts with guardrails may only do so by spending less. Backtest, Res
 
 Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
 
-A change carries forward, so spending stays off plan in later years too. In every such year the Withdrawals amount is marked **▲** (above plan) or **▼** (below plan). Hover, tap or tab to it to see planned spending, spending with guardrails and the effect on that year's withdrawals. When inflation applies, each amount is given both in today's dollars and in the dollars of that year.
+A change carries forward, so spending stays off plan in later years too. In every such year the Withdrawals amount is marked **▲** (above plan) or **▼** (below plan). Hover, tap or tab to it to see planned spending, spending with guardrails and the effect on that year's withdrawals. When inflation applies, each amount is given both in today's dollars and in the dollars of that year. In Backtest the popup shows the start year's dollars instead of "today's" (2002 dollars for a 2002 start), because each retirement treats your inputs as amounts from the year it begins.
 
 ---
 
@@ -260,6 +293,7 @@ Available in Reshuffle, Monte Carlo and Backtest modes. Enter a target survival 
 | SS payment | Monthly Social Security income in today's dollars |
 | SS starts in | How many months until SS payments begin (0–120 months) |
 | Fixed costs & changes | Any number of fixed costs, spending changes, incomes and one-time amounts, each with its own dates |
+| Home | Optional toggle. Sells your house when savings run low or on a date, then rents, downsizes or neither |
 | Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
 | Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift, never below 70% of plan |
 | Raise spending up to | With guardrails on — highest spending that boosts can reach, 100–150% of plan or no limit (default) |
@@ -303,7 +337,7 @@ Social Security and other income offset spending and fixed costs each month firs
 ## Deploying to GitHub Pages
 
 1. Create a new GitHub repository
-2. Add `index.html` to the root of the repo
+2. Add `index.html` to the root of the repo, plus `home-prices.txt` if you want local house prices
 3. Go to **Settings → Pages → Source → Deploy from branch**
 4. Select **main** branch, **/ (root)** folder, and save
 5. Your app will be live at `https://yourusername.github.io/your-repo-name`

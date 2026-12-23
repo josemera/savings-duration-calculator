@@ -36,11 +36,12 @@ const SOURCES = {
   'bond10.csv':   fred('DGS10'),    // 10-year Treasury yield, daily
   'bill3.csv':    fred('DTB3'),     // 3-month T-bill rate, daily
   'nasdaq.csv':   fred('NASDAQCOM'), // Nasdaq Composite, daily
+  'homes.csv':    fred('CSUSHPINSA'), // Case-Shiller US house prices, monthly, about two months behind
 };
 const START = '// HISTORY-DATA-START', END = '// HISTORY-DATA-END';
-const TECH_FROM = 1990; // rows from this year on carry a sixth number, the tech return
-const seriesFor = year => ['stocks', 'bonds', 'bills', 'infl', ...(year >= TECH_FROM ? ['tech'] : [])];
-const LIMITS = { stocks: [-60, 80], bonds: [-30, 50], bills: [0, 20], infl: [-15, 25], tech: [-70, 120] };
+const TECH_FROM = 1990; // rows from this year on carry one more number, the tech return
+const seriesFor = year => ['stocks', 'bonds', 'bills', 'infl', 'homes', ...(year >= TECH_FROM ? ['tech'] : [])];
+const LIMITS = { stocks: [-60, 80], bonds: [-30, 50], bills: [0, 20], infl: [-15, 25], homes: [-30, 40], tech: [-70, 120] };
 const LATE = '02-15'; // still missing after this date means something is wrong, not just early
 
 const round = (n, places) => Number(n.toFixed(places));
@@ -88,7 +89,7 @@ async function load(name) {
   return stop(`Could not fetch ${SOURCES[name]}: ${error.message}`);
 }
 
-/** { year: { stocks, bonds, bills } } from Damodaran's page, with columns found by heading. */
+/** { year: { stocks, bonds, bills, homes } } from Damodaran's page, with columns found by heading. */
 function parseReturns(html) {
   const text = s => s.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const rows = [...html.matchAll(/<tr[\s>][\s\S]*?<\/tr>/gi)]
@@ -98,7 +99,7 @@ function parseReturns(html) {
 
   // Each heading appears twice: the yearly return first, then the running value of $100.
   // The running values aren't used, not even as a check: 2025 bonds there contradict the return.
-  const columns = Object.entries({ stocks: 'S&P 500 (includes dividends)', bonds: 'US T. Bond', bills: '3-month T.Bill' })
+  const columns = Object.entries({ stocks: 'S&P 500 (includes dividends)', bonds: 'US T. Bond', bills: '3-month T.Bill', homes: 'Real Estate' })
     .map(([series, title]) => {
       const at = rows[top].findIndex(c => c.startsWith(title));
       if (at < 0) stop(`No "${title}" column in Damodaran's table`);
@@ -137,6 +138,13 @@ function priceChange(series, year) {
   return a && b ? (b / a - 1) * 100 : null;
 }
 
+/** House price growth over the 12 months to the latest month out for a year, which must be September or later. */
+function homeGrowth(homes, year) {
+  const last = homes.filter(([d]) => d >= `${year}-09-01` && d <= `${year}-12-01`).at(-1);
+  const before = last && homes.find(([d]) => d === `${year - 1}${last[0].slice(4)}`);
+  return before ? (last[1] / before[1] - 1) * 100 : null;
+}
+
 function techReturn(tech, year) {
   const change = priceChange(tech, year);
   return change === null ? null : round(change, 2);
@@ -159,7 +167,7 @@ function compareWithPast(rows, returns, cpi, tech) {
   if (changed.length > 10) stop('Too many past figures differ; the source may have changed its columns or method');
 }
 
-function checkRow(row, { sp500, bond10, bill3, nasdaq }) {
+function checkRow(row, { sp500, bond10, bill3, nasdaq, homes }) {
   for (const s of seriesFor(row.year)) {
     const [lo, hi] = LIMITS[s];
     if (!(row[s] >= lo && row[s] <= hi)) stop(`${row.year} ${s} of ${row[s]}% is outside the believable range`);
@@ -181,6 +189,8 @@ function checkRow(row, { sp500, bond10, bill3, nasdaq }) {
   expect('T-bill return', row.bills, rates.reduce((a, b) => a + b, 0) / rates.length, 0.75, 0.75);
   // Tech: the wider Nasdaq Composite holds the same giants; since 2001 the two were at most 12 points apart
   expect('tech return', row.tech, priceChange(nasdaq, row.year), 15, 15);
+  // House prices: December isn't out in January; since 1988 growth to October was at most 3.5 points away
+  expect('house price change', row.homes, homeGrowth(homes, row.year), 5, 5);
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
@@ -200,7 +210,7 @@ async function main() {
 
   const [page, ...csvs] = await Promise.all(Object.keys(SOURCES).map(load));
   const returns = parseReturns(page);
-  const [cpiRows, tech, sp500, bond10, bill3, nasdaq] = csvs.map(parseCsv);
+  const [cpiRows, tech, sp500, bond10, bill3, nasdaq, homes] = csvs.map(parseCsv);
   const cpi = new Map(cpiRows);
   compareWithPast(known, returns, cpi, tech);
 
@@ -214,9 +224,9 @@ async function main() {
       break;
     }
     const row = { year, ...returns[year], infl, tech: techYear };
-    checkRow(row, { sp500, bond10, bill3, nasdaq });
+    checkRow(row, { sp500, bond10, bill3, nasdaq, homes });
     rows.push(row);
-    console.log(`${year}: stocks ${row.stocks}%, bonds ${row.bonds}%, T-bills ${row.bills}%, inflation ${row.infl}%, tech ${row.tech}%`);
+    console.log(`${year}: stocks ${row.stocks}%, bonds ${row.bonds}%, T-bills ${row.bills}%, inflation ${row.infl}%, house prices ${row.homes}%, tech ${row.tech}%`);
   }
   if (rows.length === known.length) return;
 
