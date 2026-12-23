@@ -855,7 +855,7 @@
             <div>
               <div class="section-title">Home</div>
             </div>
-            <button class="section-help" type="button" aria-label="Home help" data-tooltip="Counts your house as a way to pay for retirement. It is sold when savings run low, or on a date you choose. What is left after costs, the mortgage and any new place goes into your investments. Until then its value is shown separately and never counts as savings.">?</button>
+            <button class="section-help" type="button" aria-label="Home help" data-tooltip="Counts your house as a way to pay for retirement. It is sold when savings run low, or after the number of years you choose. What is left after costs, the mortgage and any new place goes into your investments. Until then its value is shown separately and never counts as savings.">?</button>
           </div>
           <div class="control-row" style="margin-bottom:0;">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;min-width:100%;">
@@ -888,15 +888,17 @@
               <label for="home-when">Sell</label>
               <select class="finder-select home-select" id="home-when" onchange="onHomeChoice()">
                 <option value="low" selected>Only if savings run low</option>
-                <option value="date">On a date</option>
+                <option value="date">After some years</option>
               </select>
             </div>
-            <div class="control-row" id="home-date-row" style="display:none;">
-              <label>Sale date</label>
-              <div class="item-date">
-                <select class="finder-select" id="home-month" aria-label="Sale date: month" onchange="onInputChange()"></select>
-                <select class="finder-select" id="home-year" aria-label="Sale date: year" onchange="onInputChange()"></select>
+            <div id="home-date-row" style="display:none;margin-bottom:14px;">
+              <div class="control-row" style="margin-bottom:8px;">
+                <label for="home-in">Years from now</label>
+                <input type="range" min="1" max="40" step="1" value="10" id="home-in"
+                  oninput="document.getElementById('homeInVal').textContent=this.value+' yr';onInputChange()" />
+                <span class="range-val" id="homeInVal">10 yr</span>
               </div>
+              <p class="mode-note" id="home-in-note"></p>
             </div>
             <div class="control-row">
               <label for="home-low">Low means under</label>
@@ -1023,7 +1025,7 @@
 
         <section class="chart-wrap compare" id="compare" data-panel="compare" style="display:none;">
           <div class="panel-head">
-            <div class="panel-title">Compared with your pinned plan (today's dollars)</div>
+            <div class="panel-title">Compared with your pinned plan (<span id="compare-unit">today's dollars</span>)</div>
             <div class="panel-actions">
               <button type="button" class="reshuffle-btn bt-clear" onclick="restorePinned()">Go back to pinned</button>
               <button type="button" class="reshuffle-btn bt-clear" onclick="unpinPlan()">✕ Unpin</button>
@@ -1301,7 +1303,7 @@ function yearTitle(y, row) {
 const PLAN_INPUTS = ['capital', 'cash-reserve', 'cash-rate', 'monthly', 'rate', 'bt-stocks', 'bt-tech', 'bt-tech-share', 'bt-fee',
   'mc-mean-return', 'mc-volatility', 'mc-mean-rev', 'mc-max-loss', 'mc-max-gain', 'ss-amount', 'ss-delay',
   'inflation-toggle', 'inflation-rate', 'guardrails-toggle', 'raise-limit',
-  'home-toggle', 'home-value', 'home-owed', 'home-mortgage', 'home-costs', 'home-when', 'home-month', 'home-year', 'home-low',
+  'home-toggle', 'home-value', 'home-owed', 'home-mortgage', 'home-costs', 'home-when', 'home-in', 'home-low',
   'home-after', 'home-rent', 'home-buy', 'home-other', 'home-growth', 'home-zip'];
 
 function readInputs() {
@@ -1383,8 +1385,8 @@ function loadState() {
 function applyState(saved) {
   items  = cleanItems(saved.items);
   openItems.clear();
-  pinned = saved.pinned && saved.pinned.inputs ? { inputs: saved.pinned.inputs, items: cleanItems(saved.pinned.items) } : null;
-  applyInputs(saved.inputs);
+  pinned = saved.pinned && saved.pinned.inputs ? { inputs: upgradeSaleDate(saved.pinned.inputs), items: cleanItems(saved.pinned.items) } : null;
+  applyInputs(upgradeSaleDate(saved.inputs));
   renderItems();
   restoring = true; // setMode works out the results, once
   setHorizon([10, 15, 20, 25, 30, 40].includes(saved.horizon) ? saved.horizon : 30);
@@ -1584,14 +1586,14 @@ function showItemNotes(plan) {
 function buildHome(inputs, list) {
   const num = id => parseFloat(inputs[id]) || 0;
   if (inputs['home-toggle'] !== true || num('home-value') <= 0) return null;
-  const now = new Date(), after = inputs['home-after'];
+  const after = inputs['home-after'];
   const mortgage = list.find(i => i.kind === 'fixed' && String(i.id) === inputs['home-mortgage']);
   const payments = buildSchedule(mortgage ? [mortgage] : []).fixed;
   return {
     value: num('home-value'), costs: num('home-costs') / 100,
     owed: owedByMonth(Math.max(0, num('home-owed')), payments), payments, mortgage: mortgage ? itemName(mortgage) : null,
-    // Months from now until a planned sale; Infinity means only if savings run low
-    month: inputs['home-when'] === 'date' ? num('home-year') * 12 + num('home-month') - (now.getFullYear() * 12 + now.getMonth()) : Infinity,
+    // Months from now until a planned sale, at the end of the chosen year; Infinity means only if savings run low
+    month: inputs['home-when'] === 'date' ? num('home-in') * 12 - 1 : Infinity,
     lowYears: num('home-low'),
     after, rent: after === 'rent' ? Math.max(0, num('home-rent')) : 0, buy: after === 'buy' ? Math.max(0, num('home-buy')) : 0,
     other: num('home-other'), growth: num('home-growth') / 100,
@@ -1620,6 +1622,15 @@ function owedByMonth(owed, payments) {
 // What a sale leaves for savings: the price less costs, the mortgage and any new place
 function homeProceeds(home, value, month, priceIndex) {
   return value * (1 - home.costs) - home.owed[month] - home.buy * priceIndex;
+}
+
+// The sale line by line for the chart popup. The price is the sum of the rounded lines, so they add up to the dollar.
+function saleLines(sale, unit) {
+  const [real, costs, owed, buy] = [sale.real, sale.costs, sale.owed, sale.buy].map(Math.round);
+  const less = (label, amount) => amount > 0 ? [` ${label}: \u2212${fmtD(amount)}`] : [];
+  return ['', ` House sale${unit ? `, ${unit}` : ''}`, ` Price: ${fmtD(real + costs + owed + buy)}`,
+    ...less('Selling costs', costs), ...less('Mortgage paid off', owed), ...less('New home', buy),
+    real < 0 ? ` Taken from savings: ${fmtD(-real)}` : ` Added to savings: ${fmtD(real)}`];
 }
 
 const withoutHome = plan => ({ ...plan, home: null });
@@ -1651,12 +1662,11 @@ function renderMortgageOptions() {
   select.value = fixed.some(i => String(i.id) === picked) ? picked : '';
 }
 
-function initHome() {
-  const thisYear = new Date().getFullYear();
-  const option = (value, text, on) => `<option value="${value}"${on ? ' selected' : ''}>${text}</option>`;
-  document.getElementById('home-month').innerHTML = MONTHS.map((m, i) => option(i, m, i === 0)).join('');
-  document.getElementById('home-year').innerHTML =
-    Array.from({ length: thisYear + FULL_YEARS - 2025 }, (_, i) => option(2026 + i, 2026 + i, 2026 + i === thisYear + 5)).join('');
+// Plans saved when a sale had a calendar date: turn it into years from now
+function upgradeSaleDate(inputs) {
+  if (!inputs || !('home-year' in inputs) || 'home-in' in inputs) return inputs;
+  const now = new Date(), months = inputs['home-year'] * 12 + Number(inputs['home-month']) - (now.getFullYear() * 12 + now.getMonth());
+  return { ...inputs, 'home-in': String(Math.min(FULL_YEARS, Math.max(1, Math.ceil((months + 1) / 12) || 1))) };
 }
 
 function onHomeToggle() {
@@ -1674,6 +1684,13 @@ function onHomeChoice() {
 
 // Says what a sale would bring today, where prices come from, and what doesn't add up
 function showHomeNotes({ home }) {
+  const now = new Date(), years = Number(document.getElementById('home-in').value), start = mode === 'backtest' ? btYear : null;
+  const lastYear = HISTORY[HISTORY.length - 1].year;
+  document.getElementById('home-in-note').textContent =
+    years > MAX_YEARS ? `After the ${MAX_YEARS}-year horizon, so only low savings can bring on a sale.`
+    : start === null ? `Around ${MONTHS[now.getMonth()]} ${now.getFullYear() + years}.${mode === 'backtest' ? ' Each start year counts from its own start.' : ''}`
+    : start + years - 1 > lastYear ? `The data for the ${start} retirement ends in ${lastYear}, before the sale.`
+    : `In the ${start} retirement, that's the end of ${start + years - 1}.`;
   document.getElementById('home-growth-row').style.display = usesHistory() ? 'none' : '';
   const note = document.getElementById('home-note'), typed = document.getElementById('home-zip').value;
   const owed = parseFloat(document.getElementById('home-owed').value) || 0;
@@ -1684,8 +1701,7 @@ function showHomeNotes({ home }) {
     left <= 0 ? `Selling today would leave nothing${home.buy > 0 ? ' after buying the new home' : ''}, so savings would get no help from it.`
     : owed > 0 && !home.mortgage ? 'If you still pay a mortgage, add it as a fixed cost and pick it above. Its payments then stop at the sale, and what you owe goes down until then.'
     : owed === 0 && home.mortgage ? 'Enter what you still owe on the mortgage.'
-    : home.mortgage && home.owed[home.owed.length - 1] > 1 ? 'The mortgage payments don\'t pay off what you owe. Check the amount, the payment and its last date.'
-    : home.month < 0 ? 'The sale date has passed, so the home is sold right away.' : '';
+    : home.mortgage && home.owed[home.owed.length - 1] > 1 ? 'The mortgage payments don\'t pay off what you owe. Check the amount, the payment and its last date.' : '';
   note.classList.toggle('warn', problem !== '');
   note.textContent = `${left > 0 ? `Selling today would add about ${fmtD(left)} to your savings.` : ''} ${problem}`.trim();
 
@@ -1717,7 +1733,8 @@ function homeCard(plan, run, without, years) {
   const last = run.yearRows[Math.min(years, run.yearRows.length) - 1];
   const ranOut = without.depleted && without.depletedYear <= years;
   const [value, cls] = sale ? [`Sold in yr ${sale.year}`, 'blue'] : ['Not sold', 'green'];
-  const money = sale ? `${sale.net < 0 ? 'cost' : 'added'} ${fmtD(Math.abs(sale.real))} in today's $` : `worth ${fmtD(last.homeEquity / last.deflator)} after debt, in today's $`;
+  const unit = run.startYear ? `in ${run.startYear} dollars` : "in today's $"; // Backtest counts inputs in the start year's dollars
+  const money = sale ? `${sale.net < 0 ? 'cost' : 'added'} ${fmtD(Math.abs(sale.real))} ${unit}` : `worth ${fmtD(last.homeEquity / last.deflator)} after debt, ${unit}`;
   return `<div class="card"><div class="card-label">House</div><div class="card-value ${cls}">${value}</div>` +
     `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${money}${ranOut ? `; without it, money runs out in yr ${without.depletedYear}` : ''}</div></div>`;
 }
@@ -1771,7 +1788,7 @@ function planFacts(p) {
     ['Monthly spend', fmtD(p.monthly)],
     ['Social Security', p.ssAmount > 0 ? `${fmtD(p.ssAmount)}/mo ${p.ssDelay > 0 ? `in ${p.ssDelay} mo` : 'now'}` : 'none'],
     ['House', !p.home ? 'not used' : `${fmtD(p.home.value)}${p.home.owed[0] > 0 ? `, ${fmtD(p.home.owed[0])} owed` : ''}`],
-    ['House sale', p.home && (p.home.month === Infinity ? '' : `${p.home.month <= 0 ? 'now' : `in ${p.home.month} mo`} or `) + `when savings fall under ${p.home.lowYears} yr`],
+    ['House sale', p.home && (p.home.month === Infinity ? '' : `in ${(p.home.month + 1) / 12} yr or `) + `when savings fall under ${p.home.lowYears} yr`],
     ['Selling costs', p.home && pct(p.home.costs)],
     ['After the sale', p.home && (p.home.after === 'rent' ? `rent ${fmtD(p.home.rent)}/mo` : p.home.after === 'buy' ? `buy for ${fmtD(p.home.buy)}` : 'no rent or purchase')],
     ['Other spending after the sale', p.home && `${p.home.other > 0 ? '+' : ''}${fmtD(p.home.other)}/mo`],
@@ -1823,6 +1840,7 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
   pinnedLine = null;
   if (!pinned) return;
 
+  document.getElementById('compare-unit').textContent = `${!many && runs[0].startYear || "today's"} dollars`;
   const pinnedPlan = buildPlan(pinned.inputs, pinned.items);
   if (pinnedPlan.home && pinnedPlan.home.zip) loadLocalPrices();
   const pinnedRuns = runPinned(pinnedPlan);
@@ -2072,7 +2090,7 @@ function simulatePlan(plan, path, years = MAX_YEARS) {
   let raiseRate = 0;       // the rate that raises above plan steer by; a house sale lowers it, so its money isn't mistaken for a good market
   let priceIndex = 1;      // cumulative inflation since the start of the run
   let homeValue = home ? home.value : 0;
-  let homeSale = null;     // { year, net, real } once the house is sold
+  let homeSale = null;     // once the house is sold: the year, what it added, and its parts in today's dollars
 
   // What savings must cover in a month. Guardrails move spending only; fixed costs have to be paid.
   const monthNeed = (month, atShare) => Math.max(0, month.spending * atShare + month.fixed - month.income);
@@ -2121,11 +2139,12 @@ function simulatePlan(plan, path, years = MAX_YEARS) {
     for (const [i, month] of months.entries()) {
       if (home && !homeSale) {
         const m = y * 12 + i, total = balance + cashBalance, need = monthNeed(month, share);
-        const net = homeProceeds(home, homeValue * Math.pow(1 + homeGrowth, i / 12), m, priceIndex);
+        const price = homeValue * Math.pow(1 + homeGrowth, i / 12);
+        const net = homeProceeds(home, price, m, priceIndex);
         // Low: fewer years of withdrawals left than asked for, or this month's bills would take nearly everything
         const low = total < home.lowYears * 12 * need || total * 0.9 <= need + Math.max(0, -month.oneTime);
         if (m >= home.month || (low && net > 0)) {
-          homeSale = { year: y + 1, net, real: net / priceIndex };
+          homeSale = { year: y + 1, net, real: net / priceIndex, costs: price * home.costs / priceIndex, owed: home.owed[m] / priceIndex, buy: home.buy };
           homeSold = true;
           for (let k = i; k < 12; k++) Object.assign(months[k], living(y * 12 + k));
           balance += Math.max(0, net);
@@ -2281,7 +2300,7 @@ function backtestOpenRuns(plan) {
 const yearCount = n => `${n} year${n === 1 ? '' : 's'}`;
 function backtestOutcome(r) {
   if (r.depleted) return `ran out in year ${r.depletedYear} (${r.startYear + r.depletedYear - 1})`;
-  return `${r.open ? `still going after ${yearCount(r.years)}` : 'lasted'}, ${fmtD(r.finalBal)} left in today's dollars` +
+  return `${r.open ? `still going after ${yearCount(r.years)}` : 'lasted'}, ${fmtD(r.finalBal)} left in ${r.startYear} dollars` +
     (r.homeSale ? `, house sold in year ${r.homeSale.year}` : '');
 }
 
@@ -2387,6 +2406,8 @@ function runBacktest(plan) {
   viewingRunIdx = pickedIdx >= 0 && pickedIdx < mcRuns.length ? pickedIdx : null;
 
   if (pickedIdx < 0) btYear = null;
+  // One retirement's amounts are in its start year's dollars; across all of them that is "today"
+  document.getElementById('chart-unit').textContent = ` (${btYear === null ? "today's" : btYear} dollars)`;
   const clearBtn = document.getElementById('bt-clear');
   clearBtn.style.display = btYear === null ? 'none' : '';
   clearBtn.textContent = `✕ Clear ${btYear}`;
@@ -2463,10 +2484,10 @@ function runBacktest(plan) {
       (run.open && !run.depleted
         ? card(`${run.startYear} start`, 'Still going', 'blue', `${run.years} of ${MAX_YEARS} years so far`)
         : card(`${run.startYear} start`, run.depleted ? `Ran out yr ${run.depletedYear}` : `Lasted ${MAX_YEARS} yrs`, run.depleted ? 'red' : 'green')) +
-      card(run.open ? `Balance, end of ${HISTORY[HISTORY.length - 1].year}` : `Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', "today's dollars") +
+      card(run.open ? `Balance, end of ${HISTORY[HISTORY.length - 1].year}` : `Balance at yr ${MAX_YEARS}`, `$${fmt0(run.finalBal)}`, run.depleted ? 'red' : 'purple', `${run.startYear} dollars`) +
       card('Average inflation', `${avgInfl.toFixed(1)}%`, '', 'a year') +
       card(run.open ? 'Rank so far' : 'Rank', `Beat ${worse}%`, worse <= 25 ? 'red' : worse >= 75 ? 'green' : 'blue', run.open ? `of ${first}–${last} starts at yr ${run.years}` : 'of start years') +
-      incomeCard(plan, tableRows.reduce((s, r) => s + r.yearIncome, 0), "today's dollars") +
+      incomeCard(plan, tableRows.reduce((s, r) => s + r.yearIncome, 0), `${run.startYear} dollars`) +
       (plan.guardrailsOn ? card('Guardrail events', `${boosts} boost${boosts !== 1 ? 's' : ''} / ${cuts} cut${cuts !== 1 ? 's' : ''}`) : '') +
       (plan.home ? homeCard(plan, run, backtestRun(withoutHome(plan), HISTORY.findIndex(h => h.year === run.startYear), run.years), run.years) : '');
 
@@ -2476,7 +2497,7 @@ function runBacktest(plan) {
       tooltipLabels.push(yearTitle(y));
     }
     compareWithPinned(plan, [run], p => [backtestRun(p, HISTORY.findIndex(h => h.year === run.startYear), run.years)], { years: run.years });
-    drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData, run.homeSale); // a newer start's line stops where the data does
+    drawChart(labels, run.balData, 0, tooltipLabels, run.nominalData, run.homeSale, run.startYear); // a newer start's line stops where the data does
   }
 
   drawScatter(activeScatterTab);
@@ -2490,7 +2511,7 @@ function runBacktest(plan) {
       (next ? link(next.startYear, `${next.startYear} ▶`) : '');
   }
   document.getElementById('yr-table-title').innerHTML =
-    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">(today's dollars) · ${pickedIdx < 0 ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
+    `Yearly breakdown <span style="font-size:11px;font-weight:400;color:#6b7280;">(${run.startYear} dollars) · ${pickedIdx < 0 ? 'Toughest start: ' : ''}${run.startYear}, ${outcome}${nav}</span>`;
 }
 
 // ─── MC Analysis ─────────────────────────────────────────────────────────────
@@ -2978,8 +2999,9 @@ function drawScatter(tab) {
 
 // ─── Single-run chart ────────────────────────────────────────────────────────
 
-// nominalData is set when balData is already in today's dollars (Backtest and Reshuffle)
-function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, nominalData = null, homeSale = null) {
+// nominalData is set when balData is already in today's dollars (Backtest and Reshuffle). startYear is set for a single
+// Backtest retirement, whose "today" is that year, so the popup names the year instead.
+function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, nominalData = null, homeSale = null, startYear = null) {
   if (chartInstance) chartInstance.destroy();
   const color = mode === 'backtest' ? '#2dd4bf' : mode === 'mc' ? '#fb923c' : mode === 'rand' ? '#a78bfa' : '#4ade80';
   const bg    = mode === 'backtest' ? 'rgba(45,212,191,0.08)' : mode === 'mc' ? 'rgba(251,146,60,0.08)' : mode === 'rand' ? 'rgba(167,139,250,0.08)' : 'rgba(74,222,128,0.08)';
@@ -3014,7 +3036,10 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
             },
             label: c => {
               if (c.datasetIndex > 0) return ` Pinned plan: ${fmtD(c.parsed.y)}`;
-              const sale = soldAt(c) ? [` House sold: ${fmtD(homeSale.real)} today's $`] : [];
+              const unit = startYear ? `in ${startYear} dollars` : nominalData || inflationRate > 0 ? "in today's $" : '';
+              const sale = soldAt(c) ? saleLines(homeSale, unit) : [];
+              if (startYear) return [` Balance: ${fmtD(c.parsed.y)} ${unit}`,
+                ...(c.dataIndex > 0 ? [` Same balance in ${startYear + c.dataIndex - 1} dollars: ${fmtD(nominalData[c.dataIndex])}`] : []), ...sale];
               if (nominalData) return [` Balance: ${fmtD(c.parsed.y)} today's $`, ` Nominal: ${fmtD(nominalData[c.dataIndex])}`, ...sale];
               const nominal = c.parsed.y;
               const lines = [' Balance: $' + nominal.toLocaleString()];
@@ -3156,7 +3181,6 @@ function buildYearTable(rows, plan) {
 showHistoryRange();
 initGuardrailPopup();
 initItems();
-initHome();
 loadState();
 </script>
 </body>

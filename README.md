@@ -89,7 +89,7 @@ You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending an
 - **Only full histories count** — a start year counts toward the results only if the whole horizon has data. With data through 2025, that is 69 start years for 30 years (1928–1996) and 59 for 40 years.
 - **Newer start years** — shown in their own group as running balances: gray if still going, red if the money already ran out. They are left out of the survival count, safe spending, median lines and distribution charts, because failures show up early while successes take the whole horizon to confirm.
 - **One year or all of them** — pick a start year to see that retirement on its own. Pick it again, or press **✕ Clear** on the chart, to go back to the median and percentiles of all start years.
-- **Today's dollars** — balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. So is every dollar amount in the yearly table, so withdrawals can be checked directly against your monthly spend. Its gains are what investments earned after inflation, which can be negative in a year with a positive return.
+- **Today's dollars** — for one retirement, "today" is the year it starts, so its chart, cards and yearly table say, for example, "2002 dollars". Balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. So is every dollar amount in the yearly table, so withdrawals can be checked directly against your monthly spend. Its gains are what investments earned after inflation, which can be negative in a year with a positive return.
 - **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut.
 
 With no fees or Social Security, a 60/40 mix and a 4% starting withdrawal lasted 30 years in 68 of 69 start years. 1966 was the exception, and the highest rate that always lasted was 3.9%.
@@ -188,7 +188,7 @@ The yearly table gains a **Fixed costs** column (already part of Withdrawals) an
 | Worth today, Still owed | The house's value and the mortgage balance |
 | Mortgage payment | Which of your fixed costs is the mortgage. Its payments stop at the sale, and the balance goes down until then |
 | Selling costs | Share of the price lost to agents, fees and moving (default 7%) |
-| Sell | **Only if savings run low**, or **On a date** |
+| Sell | **Only if savings run low**, or **After some years**: at the end of that year of retirement, so 10 years into a 1956 start is the end of 1965 |
 | Low means under | Sells when savings hold fewer years of withdrawals than this (default 2). A planned sale is moved up if this happens first |
 | After the sale | Rent, buy a cheaper home, or neither. Rent rises with inflation and guardrails never cut it |
 | Other spending, + or − | What else changes after the move, such as property tax ending or cheaper living abroad |
@@ -196,7 +196,8 @@ The yearly table gains a **Fixed costs** column (already part of Withdrawals) an
 | ZIP code | Backtest and Reshuffle: uses local prices |
 
 - Rent, the new home and other spending are entered in today's dollars.
-- Results show how many retirements last with and without the house, how often it was sold and the typical year. A diamond on the chart and a ⌂ in the yearly table mark the sale.
+- Results show how many retirements last with and without the house, how often it was sold and the typical year. A diamond on the chart and a ⌂ in the yearly table mark the sale. Hover over the diamond to see the price, selling costs, mortgage and what was added to savings.
+- In Backtest those amounts are in the start year's dollars. A sale in year 10 of a 2002 retirement uses what your home would have fetched in 2011, so it can add less than selling today if prices rose more slowly than inflation.
 - Safe spending counts on the house, and in Backtest the amount without it is shown too.
 - Money from the sale goes into the invested sleeve. With guardrails on, it can undo earlier cuts but doesn't trigger raises above plan.
 - Not modeled: taxes on the sale, reverse mortgages, home equity loans, or a sale that takes longer than expected.
@@ -294,7 +295,7 @@ Available in Reshuffle, Monte Carlo and Backtest modes. Enter a target survival 
 | SS payment | Monthly Social Security income in today's dollars |
 | SS starts in | How many months until SS payments begin (0–120 months) |
 | Fixed costs & changes | Any number of fixed costs, spending changes, incomes and one-time amounts, each with its own dates |
-| Home | Optional toggle. Sells your house when savings run low or on a date, then rents, downsizes or neither |
+| Home | Optional toggle. Sells your house when savings run low or after a set number of years, then rents, downsizes or neither |
 | Inflation adjustment | Optional toggle. Slider sets annual rate (default 3.0%) |
 | Spending guardrails | Optional toggle. Adjusts spend ±10% based on withdrawal rate drift, never below 70% of plan |
 | Raise spending up to | With guardrails on — highest spending that boosts can reach, 100–150% of plan or no limit (default) |
