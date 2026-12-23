@@ -1028,8 +1028,8 @@
           <div class="panel-head">
             <div class="panel-title">Compared with your pinned plan (<span id="compare-unit">today's dollars</span>)</div>
             <div class="panel-actions">
-              <button type="button" class="reshuffle-btn bt-clear" onclick="restorePinned()">Go back to pinned</button>
-              <button type="button" class="reshuffle-btn bt-clear" onclick="unpinPlan()">✕ Unpin</button>
+              <button type="button" class="reshuffle-btn bt-clear" title="End the comparison and restore the pinned inputs" onclick="restorePinned()">Go back to pinned</button>
+              <button type="button" class="reshuffle-btn bt-clear" title="End the comparison and keep the inputs as they are now" onclick="keepChanges()">Keep changes</button>
             </div>
           </div>
           <div class="compare-changes" id="compare-changes"></div>
@@ -1160,6 +1160,7 @@ let pathSeed = 0;      // picks the random return path in Reshuffle and Monte Ca
 let items = [];        // fixed costs, spending changes, income and one-time amounts
 let pinned = null;     // the plan being compared against: { inputs, items }
 let pinnedLine = null; // its balances, for the chart
+let pinnedSale = null; // its house sale, when the chart shows a single run
 let restoring = false; // true while saved inputs are put back, so that results are worked out only once
 
 // MC analysis state
@@ -1626,10 +1627,10 @@ function homeProceeds(home, value, month, priceIndex) {
 }
 
 // The sale line by line for the chart popup. The price is the sum of the rounded lines, so they add up to the dollar.
-function saleLines(sale, unit) {
+function saleLines(sale, unit, title = 'House sale') {
   const [real, costs, owed, buy] = [sale.real, sale.costs, sale.owed, sale.buy].map(Math.round);
   const less = (label, amount) => amount > 0 ? [` ${label}: \u2212${fmtD(amount)}`] : [];
-  return ['', ` House sale${unit ? `, ${unit}` : ''}`, ` Price: ${fmtD(real + costs + owed + buy)}`,
+  return ['', ` ${title}${unit ? `, ${unit}` : ''}`, ` Price: ${fmtD(real + costs + owed + buy)}`,
     ...less('Selling costs', costs), ...less('Mortgage paid off', owed), ...less('New home', buy),
     real < 0 ? ` Taken from savings: ${fmtD(-real)}` : ` Added to savings: ${fmtD(real)}`];
 }
@@ -1768,7 +1769,8 @@ function pinPlan() {
   refreshComparison();
 }
 
-function unpinPlan() {
+// Both of these end the comparison: one with the edited inputs, the other with the pinned ones
+function keepChanges() {
   pinned = null;
   refreshComparison();
 }
@@ -1781,8 +1783,10 @@ function refreshComparison() {
 }
 
 function restorePinned() {
-  items = cleanItems(pinned.items);
-  applyInputs(pinned.inputs);
+  const { inputs, items: pinnedItems } = pinned;
+  pinned = null;
+  items = cleanItems(pinnedItems);
+  applyInputs(inputs);
   renderItems();
   onInputChange();
 }
@@ -1856,7 +1860,7 @@ function planResults(plan, runs, many, years) {
 function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YEARS } = {}) {
   document.getElementById('compare').style.display = pinned ? '' : 'none';
   document.getElementById('pin-btn').style.display = pinned ? 'none' : '';
-  pinnedLine = null;
+  pinnedLine = pinnedSale = null;
   if (!pinned) return;
 
   document.getElementById('compare-unit').textContent = `${!many && runs[0].startYear || "today's"} dollars`;
@@ -1870,6 +1874,7 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
   pinnedLine = Array.from({ length: years + 1 }, (_, y) =>
     many ? Math.round(percentile(pinnedRuns.map(r => r.balData[y]), 50)) : pinnedRuns[0].balData[y]);
 
+  pinnedSale = many ? null : pinnedRuns[0].homeSale;
   const was = planResults(pinnedPlan, pinnedRuns, many, years), now = planResults(plan, runs, many, years);
   const signed = (n, text) => n === 0 ? '<span class="muted">same</span>'
     : `<span class="${n > 0 ? 'green' : 'red'}">${n > 0 ? '+' : '−'}${text(Math.abs(n))}</span>`;
@@ -2703,10 +2708,16 @@ function loadRun(runIdx) {
 
 // ─── Fan chart ───────────────────────────────────────────────────────────────
 
+// Marks the year of a house sale with a yellow diamond; every other point looks as given
+function salePoints(sale, color, radius, hoverRadius) {
+  const pick = (sold, other) => c => sale && c.dataIndex === sale.year ? sold : other;
+  return { pointRadius: pick(7, radius), pointHoverRadius: pick(9, hoverRadius), pointStyle: pick('rectRot', 'circle'), pointBackgroundColor: pick('#fbbf24', color) };
+}
+
 function pinnedDataset(label) {
   return pinnedLine ? [{
     label, data: pinnedLine, borderColor: '#e2e8f0', backgroundColor: 'transparent',
-    fill: false, borderDash: [2, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.3
+    fill: false, borderDash: [2, 4], borderWidth: 2, tension: 0.3, ...salePoints(pinnedSale, 'transparent', 0, 5)
   }] : [];
 }
 
@@ -3038,15 +3049,13 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
   const color = mode === 'backtest' ? '#2dd4bf' : mode === 'mc' ? '#fb923c' : mode === 'rand' ? '#a78bfa' : '#4ade80';
   const bg    = mode === 'backtest' ? 'rgba(45,212,191,0.08)' : mode === 'mc' ? 'rgba(251,146,60,0.08)' : mode === 'rand' ? 'rgba(167,139,250,0.08)' : 'rgba(74,222,128,0.08)';
 
-  const soldAt = c => homeSale !== null && c.dataIndex === homeSale.year;
-
   chartInstance = new Chart(document.getElementById('chart'), {
     type: 'line',
     data: {
       labels,
       datasets: [
-        { label: pinnedLine ? 'Now' : 'Balance', data: balData, borderColor: color, backgroundColor: bg, fill: true, tension: 0.3, pointHoverRadius: 6, borderWidth: 2,
-          pointRadius: c => soldAt(c) ? 7 : 2, pointStyle: c => soldAt(c) ? 'rectRot' : 'circle', pointBackgroundColor: c => soldAt(c) ? '#fbbf24' : color },
+        { label: pinnedLine ? 'Now' : 'Balance', data: balData, borderColor: color, backgroundColor: bg, fill: true, tension: 0.3, borderWidth: 2,
+          ...salePoints(homeSale, color, 2, 6) },
         ...pinnedDataset('Pinned plan')
       ]
     },
@@ -3067,9 +3076,10 @@ function drawChart(labels, balData, inflationRate = 0, tooltipLabels = labels, n
               return tooltipLabels[idx] || labels[idx] || '';
             },
             label: c => {
-              if (c.datasetIndex > 0) return ` Pinned plan: ${fmtD(c.parsed.y)}`;
               const unit = startYear ? `in ${startYear} dollars` : nominalData || inflationRate > 0 ? "in today's $" : '';
-              const sale = soldAt(c) ? saleLines(homeSale, unit) : [];
+              const inPinned = c.datasetIndex > 0, sold = inPinned ? pinnedSale : homeSale;
+              const sale = sold && c.dataIndex === sold.year ? saleLines(sold, unit, inPinned ? 'Pinned house sale' : undefined) : [];
+              if (inPinned) return [` Pinned plan: ${fmtD(c.parsed.y)}`, ...sale];
               if (startYear) return [` Balance: ${fmtD(c.parsed.y)} ${unit}`,
                 ...(c.dataIndex > 0 ? [` Same balance in ${startYear + c.dataIndex - 1} dollars: ${fmtD(nominalData[c.dataIndex])}`] : []), ...sale];
               if (nominalData) return [` Balance: ${fmtD(c.parsed.y)} today's $`, ` Nominal: ${fmtD(nominalData[c.dataIndex])}`, ...sale];
