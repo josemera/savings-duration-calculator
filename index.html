@@ -440,6 +440,7 @@
   td { padding: 10px 12px; border-bottom: 1px solid rgba(148, 184, 226, 0.08); text-align: right; white-space: nowrap; }
   td:first-child { text-align: left; color: #b7c8da; }
   tr:hover td { background: rgba(18, 34, 54, 0.84); }
+  #compare-tbody td:last-child { white-space: nowrap; }
   .green { color: #4ade80; } .red { color: #f87171; } .blue { color: #7dd3fc; } .muted { color: var(--muted-soft); }
   tr.guardrail-boost td { background: rgba(52,211,153,0.08); }
   tr.guardrail-cut   td { background: rgba(248,113,113,0.08); }
@@ -1223,7 +1224,7 @@ function returnPath(plan, seed) {
 function marketYear(plan, h) {
   const stocks = h.tech === null ? h.stocks : (1 - plan.techTilt) * h.stocks + plan.techTilt * h.tech;
   return { r: (1 + plan.stocks * stocks + (1 - plan.stocks) * h.bonds) * (1 - plan.fee) - 1, origIdx: h.year, infl: h.infl, cash: h.bills,
-    homes: plan.home ? localChange(plan.home.zip, h.year) ?? h.homes : h.homes };
+    homes: localChange((plan.home ?? plan.keptHome)?.zip, h.year) ?? h.homes };
 }
 
 // Reshuffle and Backtest take returns, inflation and cash rates from real years, and show today's dollars
@@ -1633,6 +1634,22 @@ function saleLines(sale, unit) {
     real < 0 ? ` Taken from savings: ${fmtD(-real)}` : ` Added to savings: ${fmtD(real)}`];
 }
 
+// What the house, or the cheaper one bought after the sale, would bring at the end of each year if sold then, in today's
+// dollars. Runs on after savings are gone. keptHome is a house the plan doesn't use, so it is never sold.
+function homeWorth(plan, path, sale, years) {
+  const home = plan.home ?? plan.keptHome;
+  if (!home) return null;
+  let value = home.value, priceIndex = 1;
+  return path.slice(0, years).map(({ infl = plan.inflationRate, homes }, y) => {
+    const growth = homes ?? (1 + infl) * (1 + home.growth) - 1;
+    if (sale && sale.month >= y * 12 && sale.month < (y + 1) * 12) value = home.buy * priceIndex * (1 + growth) ** (1 - sale.month % 12 / 12);
+    else value *= 1 + growth;
+    priceIndex *= 1 + infl;
+    const owed = sale && sale.month < (y + 1) * 12 ? 0 : home.owed[Math.min((y + 1) * 12, home.owed.length - 1)];
+    return (value * (1 - home.costs) - owed) / priceIndex;
+  });
+}
+
 const withoutHome = plan => ({ ...plan, home: null });
 
 // Yearly price changes by three-digit ZIP area, from FHFA. Loaded only when a ZIP is entered; national prices fill any gap.
@@ -1730,11 +1747,10 @@ function showHomeNotes({ home }) {
 function homeCard(plan, run, without, years) {
   if (!plan.home) return '';
   const sale = run.homeSale && run.homeSale.year <= years ? run.homeSale : null;
-  const last = run.yearRows[Math.min(years, run.yearRows.length) - 1];
   const ranOut = without.depleted && without.depletedYear <= years;
   const [value, cls] = sale ? [`Sold in yr ${sale.year}`, 'blue'] : ['Not sold', 'green'];
   const unit = run.startYear ? `in ${run.startYear} dollars` : "in today's $"; // Backtest counts inputs in the start year's dollars
-  const money = sale ? `${sale.net < 0 ? 'cost' : 'added'} ${fmtD(Math.abs(sale.real))} ${unit}` : `worth ${fmtD(last.homeEquity / last.deflator)} after debt, ${unit}`;
+  const money = sale ? `${sale.net < 0 ? 'cost' : 'added'} ${fmtD(Math.abs(sale.real))} ${unit}` : `worth ${fmtD(run.homeWorth[Math.min(years, run.yearRows.length) - 1])} after selling costs and debt, ${unit}`;
   return `<div class="card"><div class="card-label">House</div><div class="card-value ${cls}">${value}</div>` +
     `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${money}${ranOut ? `; without it, money runs out in yr ${without.depletedYear}` : ''}</div></div>`;
 }
@@ -1820,6 +1836,8 @@ function planChanges(before, now) {
 function planResults(plan, runs, many, years) {
   const rows     = r => r.yearRows.slice(0, years);
   const finals   = runs.map(r => { const row = r.yearRows[years - 1]; return row ? Math.round(row.balance / row.deflator) : 0; });
+  const homes    = runs.map(r => r.homeWorth ? Math.round(r.homeWorth[years - 1]) : 0);
+  const totals   = finals.map((v, i) => v + homes[i]);
   const averages = runs.map(r => rows(r).reduce((sum, row) => sum + row.spendReal, 0) / Math.max(1, rows(r).length));
   const outYears = runs.filter(r => r.depleted && r.depletedYear <= years).map(r => r.depletedYear);
   return {
@@ -1827,6 +1845,7 @@ function planResults(plan, runs, many, years) {
     firstOut: outYears.length ? Math.min(...outYears) : null,
     final: many ? percentile(finals, 50) : finals[0],
     weak: percentile(finals, 10),
+    home: percentile(homes, 50), withHome: percentile(totals, 50), weakWithHome: percentile(totals, 10),
     spend: many ? percentile(averages, 50) : averages[0],
     house: homeSales(runs, years),
     lowest: runs.reduce((low, r) => Math.min(low, ...rows(r).map(row => row.planShare)), 1),
@@ -1843,15 +1862,22 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
   document.getElementById('compare-unit').textContent = `${!many && runs[0].startYear || "today's"} dollars`;
   const pinnedPlan = buildPlan(pinned.inputs, pinned.items);
   if (pinnedPlan.home && pinnedPlan.home.zip) loadLocalPrices();
-  const pinnedRuns = runPinned(pinnedPlan);
+  // A house only one of the plans uses still exists in the other, so there it counts as never sold
+  const keeping = (p, other) => p.home || !other.home ? p : { ...p, keptHome: other.home };
+  const pinnedRuns = runPinned(keeping(pinnedPlan, plan));
+  const anyHome = plan.home || pinnedPlan.home;
+  if (anyHome && !plan.home) runs = runPinned(keeping(plan, pinnedPlan));
   pinnedLine = Array.from({ length: years + 1 }, (_, y) =>
     many ? Math.round(percentile(pinnedRuns.map(r => r.balData[y]), 50)) : pinnedRuns[0].balData[y]);
 
   const was = planResults(pinnedPlan, pinnedRuns, many, years), now = planResults(plan, runs, many, years);
   const signed = (n, text) => n === 0 ? '<span class="muted">same</span>'
     : `<span class="${n > 0 ? 'green' : 'red'}">${n > 0 ? '+' : '−'}${text(Math.abs(n))}</span>`;
-  const money  = (label, key, suffix = '') =>
-    [label, fmtD(was[key]) + suffix, fmtD(now[key]) + suffix, signed(Math.round(now[key]) - Math.round(was[key]), fmtD)];
+  // `plain` leaves out red and green, for amounts that say little on their own once the plans' housing differs
+  const money  = (label, key, suffix = '', plain = false) => {
+    const diff = Math.round(now[key]) - Math.round(was[key]), text = signed(diff, fmtD);
+    return [label, fmtD(was[key]) + suffix, fmtD(now[key]) + suffix, plain ? text.replace(/green|red/, '') : text];
+  };
   const share  = r => Math.round(r.lasted / r.total * 100), lowest = r => Math.round(r.lowest * 100);
   const lasted = mode === 'backtest'
     ? [`${was.lasted} of ${was.total}`, `${now.lasted} of ${now.total}`, signed(now.lasted - was.lasted, n => `${n}`)]
@@ -1862,16 +1888,22 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
     : now.firstOut === null ? '<span class="green">better</span>'
     : was.firstOut === null ? '<span class="red">worse</span>'
     : signed(now.firstOut - was.firstOut, yearCount);
-  const usesGuardrails = plan.guardrailsOn || pinnedPlan.guardrailsOn, anyFixed = plan.hasFixed || pinnedPlan.hasFixed || plan.home || pinnedPlan.home;
-  const house = (p, r) => !p.home ? 'Not used' : !r.house.sold ? 'Not sold' : many
+  const usesGuardrails = plan.guardrailsOn || pinnedPlan.guardrailsOn, anyFixed = plan.hasFixed || pinnedPlan.hasFixed;
+  const housingDiffers = JSON.stringify(plan.home) !== JSON.stringify(pinnedPlan.home);
+  const house = (p, r) => !p.home ? 'Never sold' : !r.house.sold ? 'Not sold' : many
     ? `Sold in ${mode === 'backtest' ? `${r.house.sold} of ${r.total}` : `${Math.round(r.house.sold / r.total * 100)}%`}` : `Sold in yr ${r.house.typical}`;
   const table = [
     ...(many ? [[`Lasted ${years} years`, ...lasted]] : []),
     [many ? 'Earliest run-out' : 'Outcome', runOut(was), runOut(now), later],
-    money(many ? 'Median final balance' : soFar ? `Balance after ${yearCount(years)}` : 'Final balance', 'final'),
-    ...(many ? [money('Weak-case final balance (10th percentile)', 'weak')] : []),
-    ...(plan.home || pinnedPlan.home ? [['House', house(pinnedPlan, was), house(plan, now), '']] : []),
-    money(`${many ? 'Typical' : 'Average'} spending while money lasts${anyFixed ? ', with fixed costs' : ''}`, 'spend', ' / mo'),
+    money(`${many ? 'Median final balance' : soFar ? `Balance after ${yearCount(years)}` : 'Final balance'}${anyHome ? ', savings only' : ''}`, 'final', '', housingDiffers),
+    ...(many ? [money(`Weak-case final balance (10th percentile)${anyHome ? ', savings only' : ''}`, 'weak', '', housingDiffers)] : []),
+    ...(anyHome ? [
+      ['House', house(pinnedPlan, was), house(plan, now), ''],
+      money(`${many ? 'Median house' : 'House'} value, if sold ${soFar ? 'now' : 'then'}`, 'home', '', true),
+      money(`<strong>${many ? 'Median savings' : 'Savings'} plus house</strong>`, 'withHome'),
+      ...(many ? [money('<strong>Weak-case savings plus house</strong>', 'weakWithHome')] : []),
+    ] : []),
+    money(`${many ? 'Typical' : 'Average'} spending while money lasts${anyHome ? ', with rent and fixed costs' : anyFixed ? ', with fixed costs' : ''}`, 'spend', ' / mo', housingDiffers),
     ...(usesGuardrails ? [['Lowest spending, as a share of plan', `${lowest(was)}%`, `${lowest(now)}%`, signed(lowest(now) - lowest(was), n => `${n} pts`)]] : []),
   ];
   document.getElementById('compare-tbody').innerHTML = table.map(cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
@@ -2144,7 +2176,7 @@ function simulatePlan(plan, path, years = MAX_YEARS) {
         // Low: fewer years of withdrawals left than asked for, or this month's bills would take nearly everything
         const low = total < home.lowYears * 12 * need || total * 0.9 <= need + Math.max(0, -month.oneTime);
         if (m >= home.month || (low && net > 0)) {
-          homeSale = { year: y + 1, net, real: net / priceIndex, costs: price * home.costs / priceIndex, owed: home.owed[m] / priceIndex, buy: home.buy };
+          homeSale = { year: y + 1, month: m, net, real: net / priceIndex, costs: price * home.costs / priceIndex, owed: home.owed[m] / priceIndex, buy: home.buy };
           homeSold = true;
           for (let k = i; k < 12; k++) Object.assign(months[k], living(y * 12 + k));
           balance += Math.max(0, net);
@@ -2179,8 +2211,7 @@ function simulatePlan(plan, path, years = MAX_YEARS) {
     yearRows.push({ year: y+1, seqYr, annualReturn, yearInterest, yearIncome, yearFixed, yearOneTime, yearWithdraw,
       netChange: totalBalance - startBalance, balance: totalBalance,
       monthlySpend: guardrailsOn ? spendPerMonth : null, guardrailEvent, planWithdraw,
-      inflation: yearInflation, deflator: priceIndex, planShare: share, spendReal, homeSold,
-      homeEquity: home && !homeSale ? Math.max(0, homeValue - (home.owed[(y + 1) * 12] ?? 0)) : 0 });
+      inflation: yearInflation, deflator: priceIndex, planShare: share, spendReal, homeSold });
     balData.push(Math.round(totalBalance));
     // Checked here as well so that running out in the final year counts as depleted
     if (balance <= 0 && cashBalance <= 0) { depleted = true; depletedYear = y + 1; break; }
@@ -2192,7 +2223,8 @@ function simulatePlan(plan, path, years = MAX_YEARS) {
   const totalIncome   = yearRows.reduce((s, r) => s + r.yearIncome, 0);
   const finalBal      = balData[years];
 
-  return { balData, yearRows, depleted, depletedYear, totalInterest, totalIncome, finalBal, homeSale };
+  return { balData, yearRows, depleted, depletedYear, totalInterest, totalIncome, finalBal, homeSale,
+    homeWorth: homeWorth(plan, path, homeSale, years) };
 }
 
 // ─── Single-run calculate ────────────────────────────────────────────────────

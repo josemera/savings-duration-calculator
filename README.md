@@ -220,6 +220,12 @@ House prices differ a lot by area. Since 1991, the worst fall after inflation ra
 - both plans' results side by side in today's dollars, with the difference
 - the pinned plan as a dotted line on the chart
 
+When either plan uses a [home](#home), the comparison also shows what the house is worth and savings plus house. Otherwise a plan that sold looks far ahead of one that still owns the house.
+
+- The house counts at what a sale would leave after selling costs and the mortgage. A cheaper home bought after the sale counts the same way.
+- If only one plan uses the home, the other counts it as never sold.
+- Whether a plan lasts still depends on savings alone. Across many runs, savings plus house is the median of the totals, so the medians above it don't have to add up to it.
+
 Both plans always go through the same markets: the same historical start years, or the very same random paths. Any difference therefore comes from the plan and not from luck. Changing the return mode, the horizon or the start year changes it for both. **Go back to pinned** restores the pinned inputs.
 
 ---
