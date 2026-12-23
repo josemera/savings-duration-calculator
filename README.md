@@ -170,6 +170,7 @@ Monthly spend, Social Security and savings describe an ordinary month. This sect
 
 - Enter monthly spend **without** the fixed costs. The note under it shows the two added together.
 - Income beyond a month's costs isn't added to savings. One-time money coming in is added to the invested sleeve.
+- Pick an item's heading to collapse it to its name and amount, or to open it for changes. Saved items start collapsed. One whose dates leave it out still shows its warning.
 - Every item says where it falls in the plan, and warns when its dates leave it out (already over, or after the horizon).
 - In Backtest and Reshuffle the dates become years of retirement: a mortgage with 7 years left runs through the first 7 years of every start year, and those years' actual inflation wears it down.
 - Taxes are not modeled.

@@ -335,7 +335,21 @@
 
   .item { border: 1px solid rgba(148, 184, 226, 0.14); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 10px; }
   .item-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .item-kind { color: #a9bdd4; font-size: 11px; font-weight: 700; }
+  .item-toggle {
+    display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; padding: 4px 6px; margin: -4px 0 -4px -6px;
+    background: none; border: none; border-radius: 6px; cursor: pointer; font: inherit; text-align: left;
+    color: #a9bdd4; font-size: 11px; font-weight: 700;
+  }
+  .item-toggle:hover { color: #fff; }
+  .item-toggle:focus-visible { outline: 2px solid rgba(56, 189, 248, 0.45); }
+  .item-toggle::before { content: '▾'; flex: none; width: 10px; color: var(--muted); }
+  .item-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .item-amount { flex: none; }
+  .item.closed { padding-bottom: 10px; }
+  .item.closed .item-head { margin-bottom: 0; }
+  .item.closed .item-toggle { color: #d1d5db; font-size: 12px; margin-right: -6px; }
+  .item.closed .item-toggle::before { content: '▸'; }
+  .item.closed .item-body, .item.closed .item-remove, .item.closed .item-note:not(.warn), .item:not(.closed) .item-amount { display: none; }
   .item-remove {
     background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 4px 6px; margin: -4px -6px; border-radius: 6px;
   }
@@ -1368,6 +1382,7 @@ function loadState() {
 
 function applyState(saved) {
   items  = cleanItems(saved.items);
+  openItems.clear();
   pinned = saved.pinned && saved.pinned.inputs ? { inputs: saved.pinned.inputs, items: cleanItems(saved.pinned.items) } : null;
   applyInputs(saved.inputs);
   renderItems();
@@ -1434,6 +1449,7 @@ function addItem(kind) {
   const all  = [...items, ...(pinned ? pinned.items : [])]; // ids tie an item to its pinned version
   const id   = Math.max(0, ...all.map(i => i.id)) + 1;
   const from = kind === 'once' ? { year: new Date().getFullYear() + 1, month: 0 } : null;
+  openItems.add(id);
   items.push({ id, kind, name: '', amount: 0, from, until: null, rises: false, incoming: false });
   renderItems();
   onInputChange();
@@ -1441,12 +1457,34 @@ function addItem(kind) {
 }
 
 function removeItem(id) {
+  openItems.delete(id);
   items = items.filter(i => i.id !== id);
   renderItems();
   onInputChange();
 }
 
 function itemName(item) { return item.name.trim() || ITEM_KINDS[item.kind].title; }
+
+// Which items are open for editing. Not saved, so a reload starts with all of them collapsed.
+const openItems = new Set();
+
+function itemAmount(item) {
+  return `${item.kind === 'spending' && item.amount > 0 ? '+' : ''}${fmtD(item.amount)}${item.kind === 'once' ? '' : '/mo'}`;
+}
+
+function toggleItem(id) {
+  if (!openItems.delete(id)) openItems.add(id);
+  showItemOpen(items.find(i => i.id === id));
+}
+
+// Open: the kind of item and its inputs. Collapsed: just its name and amount, as text
+function showItemOpen(item) {
+  const box = document.querySelector(`.item[data-id="${item.id}"]`), open = openItems.has(item.id);
+  box.classList.toggle('closed', !open);
+  box.querySelector('.item-toggle').setAttribute('aria-expanded', open);
+  box.querySelector('.item-title').textContent = open ? ITEM_KINDS[item.kind].title : itemName(item);
+  box.querySelector('.item-amount').textContent = itemAmount(item);
+}
 
 function renderItems() {
   const thisYear = new Date().getFullYear();
@@ -1466,8 +1504,10 @@ function renderItems() {
     const kind = ITEM_KINDS[item.kind], isSpending = item.kind === 'spending';
     const amountLabel = item.kind === 'once' ? 'Amount ($)' : isSpending ? '+ or − $/mo' : 'Per month ($)';
     return `<div class="item" data-id="${item.id}">
-      <div class="item-head"><span class="item-kind">${kind.title}</span>
+      <div class="item-head">
+        <button type="button" class="item-toggle" onclick="toggleItem(${item.id})"><span class="item-title"></span><span class="item-amount"></span></button>
         <button type="button" class="item-remove" aria-label="Remove ${escapeHtml(itemName(item))}" onclick="removeItem(${item.id})">✕</button></div>
+      <div class="item-body">
       <input type="text" data-field="name" maxlength="40" value="${escapeHtml(item.name)}" placeholder="${kind.example}" aria-label="Name" />
       <div class="control-row"><label for="item-${item.id}-amount">${amountLabel}</label>
         <input type="number" id="item-${item.id}-amount" data-field="amount"${isSpending ? '' : ' min="0"'}
@@ -1479,9 +1519,11 @@ function renderItems() {
       ${kind.until ? dateRow(item, 'until', kind.until, 'No end') : ''}
       ${item.kind === 'income' ? `<div class="control-row"><label class="check-label">
         <input type="checkbox" data-field="rises"${item.rises ? ' checked' : ''} />Rises with inflation</label></div>` : ''}
+      </div>
       <p class="mode-note item-note"></p>
     </div>`;
   }).join('');
+  items.forEach(showItemOpen);
 }
 
 // Edits go straight into the item, so the field being typed in is never redrawn
