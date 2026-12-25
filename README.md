@@ -375,6 +375,7 @@ Backtest and Fixed rate also work out, without being asked, the most you could s
 - Net change
 - Ending balance
 - Real value in today's dollars (when inflation is enabled; Backtest and Reshuffle show every dollar column in today's dollars instead)
+- Spending per month (with guardrails or fixed costs), and total per month with fixed costs and any rent added, before income
 - Guardrail events (highlighted rows when guardrails are enabled), with ▲ or ▼ on withdrawals in every year spending is above or below plan
 
 ---
