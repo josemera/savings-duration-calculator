@@ -12,6 +12,22 @@ A single-file, client-side web app that models how long a portfolio will last un
 
 You provide an invested/equity starting capital, an optional cash reserve, a monthly spending amount, and optional Social Security income. The calculator simulates your portfolio balance year by year for up to 40 years and tells you either when it runs out or what it grows to.
 
+### The page
+
+- **Your plan**, on the left, holds every input in seven rows: Savings, Spending, Income, Other costs and income, Home, Investments and Spending rules. A closed row shows what it holds. On a phone the plan opens as a sheet from **Edit plan**, and the spending can be nudged from the bar at the bottom.
+- **Tested against** picks one of four tests, and **For … years** sets the length of the plan.
+- The answer comes first, as a sentence. Under it are the figures behind it, the balance chart, changes that would help (each with a button that makes it), and the year-by-year table.
+- The sun/moon button in the header switches between light and dark. The page starts in your system's theme and remembers your choice.
+
+The four tests have plainer names on the page than in the code and the rest of this document:
+
+| On the page | Here and in the code |
+|-------------|----------------------|
+| Real history (the default) | Backtest |
+| Shuffled history | Reshuffle |
+| Random markets | Monte Carlo |
+| One fixed rate | Fixed rate |
+
 Four return modes let you stress-test different scenarios:
 
 ### Fixed rate
@@ -20,7 +36,7 @@ Classic calculation using a single annual return rate, applied monthly via compo
 
 ### Reshuffle
 
-Plays the real market years since 1928 in a random order, using the same data and the same stock/bond, tech and fee settings as [Backtest](#backtest). Each year keeps its own stock, bond, T-bill and inflation figures together, and no year comes up twice in a run. Hit **Reshuffle ↺** for a new order, or **Run Analysis ▶** to run 500 at once and see the full distribution of outcomes.
+Plays the real market years since 1928 in a random order, using the same data and the same stock/bond, tech and fee settings as [Backtest](#backtest). Each year keeps its own stock, bond, T-bill and inflation figures together, and no year comes up twice in a run. The page runs 500 such orders at once and shows the spread of outcomes; **Shuffle 500 new orders ↺** draws a fresh set.
 
 No single year can be better or worse than one that really happened, but the order can be. Shuffling also breaks up long stretches such as the inflation of the 1970s, which only Backtest keeps intact. Results are in today's dollars.
 
@@ -85,12 +101,13 @@ You choose the stock/bond mix (rebalanced yearly) and an annual fee. Spending an
 
 #### Reading the results
 
-- **Start-year grid** — one box per retirement. Pick one to load its chart, cards and yearly table.
+- **Start-year strip** — one bar per retirement. A bar rises with the money left at the end, and drops below the line where the money ran out early, deeper the sooner that happened. Pick one to see that retirement in the headline, chart and yearly table.
 - **Only full histories count** — a start year counts toward the results only if the whole horizon has data. With data through 2025, that is 69 start years for 30 years (1928–1996) and 59 for 40 years.
-- **Newer start years** — shown in their own group as running balances: gray if still going, red if the money already ran out. They are left out of the survival count, safe spending, median lines and distribution charts, because failures show up early while successes take the whole horizon to confirm.
-- **One year or all of them** — pick a start year to see that retirement on its own. Pick it again, or press **✕ Clear** on the chart, to go back to the median and percentiles of all start years.
-- **Today's dollars** — for one retirement, "today" is the year it starts, so its chart, cards and yearly table say, for example, "2002 dollars". Balances in the chart, cards and distribution are adjusted for inflation so start years can be compared. So is every dollar amount in the yearly table, so withdrawals can be checked directly against your monthly spend. Its gains are what investments earned after inflation, which can be negative in a year with a positive return.
-- **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut.
+- **Newer start years** — shown faded at the right-hand end of the strip, at their running balance, or below the line if the money already ran out. They are left out of the survival count, safe spending, median lines and distribution charts, because failures show up early while successes take the whole horizon to confirm.
+- **One year or all of them** — pick a start year to see that retirement on its own. It is drawn over the band of all start years, and the arrows above the headline step to the year before or after. Pick it again, or **← All start years**, to go back.
+- **Today's dollars** — for one retirement, "today" is the year it starts, so its headline, chart and yearly table say, for example, "2002 dollars". Balances in the chart, figures and distribution are adjusted for inflation so start years can be compared. So is every dollar amount in the yearly table, so withdrawals can be checked directly against your monthly spend. Its gains are what investments earned after inflation, which can be negative in a year with a positive return.
+- **Safe spending** — an exact answer from the historical record rather than an estimate from random runs. With guardrails on, it also shows how far spending had to be cut. It is marked on the spending slider.
+- **What would have made it last** — when some start years ran out, the page works out up to three changes and offers each as a button: the spending that never ran out, spending guardrails, and the longest shorter plan that always lasted. When none ran out, it shows how much more could have been spent.
 
 With no fees or Social Security, a 60/40 mix and a 4% starting withdrawal lasted 30 years in 68 of 69 start years. 1966 was the exception, and the highest rate that always lasted was 3.9%.
 
@@ -120,40 +137,44 @@ Each January a GitHub Action ([update-history.yml](.github/workflows/update-hist
 
 ## Distribution Analysis
 
-Available in both **Reshuffle** and **Monte Carlo** modes. Click **Run Analysis ▶** to run 500 simulations against your current inputs and visualize the spread of outcomes.
+**Reshuffle** and **Monte Carlo** always run 500 simulations against your current inputs; there is nothing to start. The 500 market paths stay the same while you change inputs, so a change in the result comes from your plan and not from a new draw. **Shuffle 500 new orders ↺** or **Draw 500 new markets ↺** replaces them.
 
-All 500 runs always simulate to the maximum 40-year horizon. The displayed results — survival rates, depletion counts, table rows — are trimmed to whatever horizon you have selected. Changing the horizon after running analysis updates the display without re-running the simulations, so you can explore different planning windows against the same set of runs.
+All 500 runs always simulate to the maximum 40-year horizon. The displayed results — survival rates, depletion counts, table rows — are trimmed to whatever horizon you have selected. Because the paths stay the same, changing the horizon shows a different planning window of the same set of runs.
 
-### Summary cards
+### Headline and figures
 
-| Card | Description |
-|------|-------------|
-| Survived N yrs | Percentage of runs where the portfolio lasted the full selected horizon. Green ≥ 80%, blue ≥ 50%, red below 50%. Updates immediately when you change the horizon. |
-| Median final bal | 50th-percentile ending balance across all 500 runs at the selected horizon |
-| Earliest depletion | The earliest year any run depleted within the horizon (worst case) |
-| Best outcome | Highest final balance among surviving runs at the selected horizon |
+| Figure | Description |
+|--------|-------------|
+| Headline | Percentage of runs where the portfolio lasted the full selected horizon, with how many ran out and the earliest year one did |
+| Typical ending balance | 50th-percentile ending balance across all 500 runs at the selected horizon |
+| Worst 1 in 10 | 10th-percentile ending balance |
+| Best 1 in 10 | 90th-percentile ending balance |
+
+When some runs ran out, **What would improve the odds** offers spending guardrails and a shorter plan where they help, each with the share of runs that would then last.
 
 ### Fan chart
 
-The main balance chart switches from a single line to a **percentile band** showing the 10th, median, and 90th percentile balance at each year across all 500 runs. The shaded band represents the middle range of outcomes. The 10th percentile line is red (worst decile), the 90th percentile line is green (best decile).
+The main balance chart switches from a single line to a **percentile band** showing the 10th, median, and 90th percentile balance at each year across all 500 runs. The shaded band holds the middle 8 in 10 outcomes, with the typical (median) run as the solid line. On a wide screen each line is named at its right-hand end with its final value: Best 1 in 10, Typical, Worst 1 in 10.
 
-### Scatter plot — three views
+### All 500 runs — three views
 
-**Histogram tab**
+Under the chart, in a section that stays closed until you open it. Real history has the same three views of its start years.
 
-A stacked bar chart binning all 500 runs by final balance at the selected horizon. Green bars = survived · Red bars = depleted within the horizon. Click any bar to load the run from that bin whose balance is closest to the bin midpoint.
+**Ending balances**
 
-**Survival tab**
+A stacked bar chart binning all 500 runs by final balance at the selected horizon. Blue = lasted · Orange = ran out within the horizon. Click any bar to load the run from that bin whose balance is closest to the bin midpoint.
 
-A probability curve showing what percentage of runs are still solvent at each year from start through the selected horizon. Starts at 100% and falls as runs deplete. When a specific run is loaded, a gold triangle marker shows where on the curve that run ended.
+**Still going**
 
-**Depletions tab**
+A probability curve showing what percentage of runs are still solvent at each year from start through the selected horizon. Starts at 100% and falls as runs deplete. When a specific run is loaded, a triangle marker shows where on the curve that run ended.
+
+**Ran out**
 
 A scatter plot with one dot per run that depleted within the selected horizon. The X-axis is the year of depletion; dots are stacked vertically within each year to show how many runs depleted at the same time. Click any dot to load that run. Only runs that depleted within the currently selected horizon appear — runs that deplete after the horizon are counted as survivors.
 
 ### Clicking a result
 
-Click any bar or dot in the scatter plot to load that specific run into the main balance chart, stat cards, and yearly breakdown table. The table title identifies which run you are viewing and its outcome. In the Depletions tab, the table title shows **◀ Yr X** / **Yr Y ▶** navigation buttons to step through depleted runs in order of depletion year. Click **Reshuffle ↺** / **Sample New Path ↺** or **Run Analysis ▶** to return to the distribution view.
+Click any bar or dot to follow that specific run: the headline, figures and yearly table describe it, and the chart draws it over the band of all runs. For a run that ran out, **◀ Ran out in year X** / **Ran out in year Y ▶** above the headline step through the others in order. **← All 500 runs** returns to the overview. Changing an input while a run is shown keeps following the same market, so you can see how it treats a different plan.
 
 ---
 
@@ -234,13 +255,13 @@ Two buttons end the comparison: **Go back to pinned** restores the pinned inputs
 
 ## Saved Inputs
 
-Inputs, fixed costs and the pinned plan are saved in your browser's local storage and are there when you come back. They stay on that browser and device and are never sent anywhere. Clearing the browser's site data removes them, and **Start over** resets everything to the defaults.
+Inputs, fixed costs and the pinned plan are saved in your browser's local storage and are there when you come back. They stay on that browser and device and are never sent anywhere. Clearing the browser's site data removes them, and **Start over** resets everything to the defaults. The light or dark theme is remembered separately and survives **Start over**.
 
 ---
 
 ## Spending Guardrails
 
-An optional toggle in the Adjustments section. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement. Both rates count only what savings must cover after Social Security and other income, with fixed costs included and one-time amounts left out.
+An optional switch in the Spending rules row. When enabled, monthly spending adjusts up or down each year based on the portfolio's current withdrawal rate relative to the initial withdrawal rate (IWR) at retirement. Both rates count only what savings must cover after Social Security and other income, with fixed costs included and one-time amounts left out.
 
 - If the current withdrawal rate falls below 80% of IWR, spending is **boosted by 10%** (you can afford to spend more)
 - If the current withdrawal rate exceeds 120% of IWR, spending is **cut by 10%** (the portfolio needs protection)
@@ -251,7 +272,7 @@ An optional toggle in the Adjustments section. When enabled, monthly spending ad
 
 A plan that lasts with guardrails may only do so by spending less. Backtest, Reshuffle and Monte Carlo therefore also show how often it would have lasted **without cuts**, and Backtest shows the lowest spending reached.
 
-Guardrail events are recorded in the yearly breakdown table (rows are highlighted) and summarized in a stat card showing total boost and cut events for the run.
+Guardrail events are recorded in the yearly breakdown table (rows are marked at their left edge) and counted under the headline as raises and cuts for the run.
 
 A change carries forward, so spending stays off plan in later years too. In every such year the Withdrawals amount is marked **▲** (above plan) or **▼** (below plan). Hover, tap or tab to it to see planned spending, spending with guardrails and the effect on that year's withdrawals. When inflation applies, each amount is given both in today's dollars and in the dollars of that year. In Backtest the popup shows the start year's dollars instead of "today's" (2002 dollars for a 2002 start), because each retirement treats your inputs as amounts from the year it begins.
 
@@ -259,7 +280,7 @@ A change carries forward, so spending stays off plan in later years too. In ever
 
 ## Inflation Adjustment
 
-An optional toggle in the Adjustments section. When enabled, a slider sets the annual inflation rate (0–10%, default 3.0%). It applies to Fixed rate and Monte Carlo. Backtest and Reshuffle use each year's actual inflation instead.
+An optional switch in the Spending rules row. When enabled, a slider sets the annual inflation rate (0–10%, default 3.0%). It applies to Fixed rate and Monte Carlo. Backtest and Reshuffle use each year's actual inflation instead.
 
 ### What it adjusts
 
@@ -275,7 +296,7 @@ The rates you enter for Fixed rate and Monte Carlo are **nominal**: they include
 
 When inflation is active, two additional outputs appear:
 
-- **Real value at yr N stat card** — the nominal final balance deflated back to today's purchasing power
+- **Under the headline** — the nominal final balance deflated back to today's purchasing power
 - **Real value column in the yearly breakdown table** — each year's ending balance expressed in today's dollars (not in Backtest or Reshuffle, where the whole table already is)
 - **Chart tooltip** — hovering over any year on the single-run balance chart shows both the nominal balance and its real value in today's dollars
 
@@ -283,7 +304,9 @@ When inflation is active, two additional outputs appear:
 
 ## Safe Spend Finder
 
-Available in Reshuffle, Monte Carlo and Backtest modes. Enter a target survival probability (e.g. 90%) and click **Find ▶**. In Backtest mode the search runs over the historical start years, so the answer is exact. In the other two modes the calculator uses binary search over 500-run batches to find the highest monthly spend that meets the target, then verifies the result with a second 500-run pass. The result shows the safe spend amount and the verified survival rate.
+Available in Reshuffle, Monte Carlo and Backtest modes. Pick a target share (e.g. 90% of runs) and click **Find**. In Backtest mode the search runs over the historical start years, so the answer is exact. In the other two modes the calculator uses binary search over the same 500 market paths as the results on screen, so setting the spending it finds gives the share it promises. The result shows the amount, the share of runs or start years that lasted, and a button that sets it.
+
+Backtest and Fixed rate also work out, without being asked, the most you could spend and never run out. It is marked on the spending slider.
 
 ---
 
@@ -291,12 +314,12 @@ Available in Reshuffle, Monte Carlo and Backtest modes. Enter a target survival 
 
 | Input | Description |
 |-------|-------------|
-| Starting capital | Your invested/equity sleeve value in dollars |
+| Invested | Your invested/equity sleeve value in dollars |
 | Cash reserve | Separate cash sleeve included in total portfolio balance |
-| Cash interest | Annual cash-sleeve interest rate (0–8%) |
-| Monthly spend | Your spending in today's dollars (grown by inflation if enabled), without fixed costs |
+| Interest on cash | Annual cash-sleeve interest rate (0–8%) |
+| Spending | Your monthly spending in today's dollars (grown by inflation if enabled), without fixed costs |
 | Planning horizon | 10, 15, 20, 25, 30, or 40 years |
-| Annual rate | Fixed return rate (Fixed rate mode only) |
+| Return every year | Fixed return rate (Fixed rate mode only) |
 | Stocks / bonds | Backtest and Reshuffle modes — share of the invested sleeve in stocks; the rest is in 10-year Treasuries |
 | Tilt stocks toward tech | Backtest and Reshuffle modes — optional; share of stocks (5–100%) held in the Nasdaq-100 from 1990 |
 | Yearly fees | Backtest and Reshuffle modes — annual fee taken off returns (0–2%) |
@@ -317,7 +340,7 @@ Available in Reshuffle, Monte Carlo and Backtest modes. Enter a target survival 
 
 ## Output
 
-**Stat cards** — balance at horizon (or depletion year), investment gains across equity and cash sleeves (gains minus losses, so it can be negative), balance change after withdrawals (% of starting savings), SS income received if applicable, and real value in today's dollars if inflation is enabled.
+**Headline and figures** — a sentence with the outcome: how long the money lasts and what is left, or in how many retirements or runs it lasted. Under it, for a single run: investment gains across equity and cash sleeves (gains minus losses, so it can be negative), balance change after withdrawals (% of starting savings), SS income received if applicable, and real value in today's dollars if inflation is enabled.
 
 **Chart** — balance trajectory over the selected horizon. In distribution analysis mode, the chart shows a percentile fan (p10/median/p90) instead of a single line. When a specific run is loaded from the scatter plot, the chart shows that run's balance path. Hovering anywhere over the chart shows that point's year and balance, plus its real value in today's dollars when inflation is enabled. The year is the historical one in Backtest mode. The other modes count from the current year, and Reshuffle also names the market year it used.
 
