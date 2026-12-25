@@ -15,6 +15,7 @@ You provide an invested/equity starting capital, an optional cash reserve, a mon
 ### The page
 
 - **Your plan**, on the left, holds every input in seven rows: Savings, Spending, Income, Other costs and income, Home, Investments and Spending rules. A closed row shows what it holds. On a phone the plan opens as a sheet from **Edit plan**, and the spending can be nudged from the bar at the bottom.
+- **Scenarios**, at the top of Your plan, saves the inputs under a title so you can switch between plans. See [Scenarios](#scenarios).
 - **Tested against** picks one of four tests, and **For … years** sets the length of the plan.
 - The answer comes first, as a sentence. Under it are the figures behind it, the balance chart, changes that would help (each with a button that makes it), and the year-by-year table.
 - The sun/moon button in the header switches between light and dark. The page starts in your system's theme and remembers your choice.
@@ -233,13 +234,32 @@ House prices differ a lot by area. Since 1991, the worst fall after inflation ra
 
 ---
 
+## Scenarios
+
+A scenario is a saved copy of every input, with a title and an optional description. Click a title to load it.
+
+- **+ Save as new** saves the inputs on screen. Hover over a title to see its description and the day it was saved. On a phone, the loaded scenario's description is shown under the titles instead.
+- A dot on the title means the inputs have changed since the scenario was saved. **Update** saves the changes to it, and **Revert** goes back to the saved inputs.
+- Switching away from inputs that aren't saved anywhere, updating and deleting can all be undone for a few seconds.
+- The return mode and the horizon are not part of a scenario. They stay as they are when you switch, so every scenario is judged against the same markets. The return assumptions, such as the stock mix, fees and expected return, are part of it.
+- Social Security and a house sale are set in time from now. A scenario loaded a year later still says "in 24 months", so check the day it was saved.
+
+**Backup** saves all scenarios to a JSON file, and loads them from one on this or another device. Loading only adds: scenarios that are already there are skipped, and one that differs from its namesake comes in as a copy marked "(from backup)".
+
+---
+
 ## Comparing Plans
 
-**Pin to compare**, at the top of the balance chart, keeps the current plan on screen while you change the inputs. You then see:
+**Compare with**, at the top of the balance chart, sets another plan next to the one on screen:
+
+- **a scenario**, to compare it with another scenario you load or with any inputs you try. Picking the loaded scenario compares your edits with its saved version.
+- **This plan as it is now**, to keep a copy of the current inputs and see what your next changes do, without saving anything.
+
+You then see:
 
 - what you changed, in words
 - both plans' results side by side in today's dollars, with the difference
-- the pinned plan as a dotted line on the chart, with its own diamond if it sells the house
+- the other plan as a dotted line on the chart, with its own diamond if it sells the house
 
 When either plan uses a [home](#home), the comparison also shows what the house is worth and savings plus house. Otherwise a plan that sold looks far ahead of one that still owns the house.
 
@@ -249,13 +269,13 @@ When either plan uses a [home](#home), the comparison also shows what the house 
 
 Both plans always go through the same markets: the same historical start years, or the very same random paths. Any difference therefore comes from the plan and not from luck. Changing the return mode, the horizon or the start year changes it for both.
 
-Two buttons end the comparison: **Go back to pinned** restores the pinned inputs, and **Keep changes** leaves the inputs as you edited them.
+Two buttons end the comparison: **Switch to** (or **Go back to**) loads the other plan, and **Stop comparing** leaves the inputs as they are.
 
 ---
 
 ## Saved Inputs
 
-Inputs, fixed costs and the pinned plan are saved in your browser's local storage and are there when you come back. They stay on that browser and device and are never sent anywhere. Clearing the browser's site data removes them, and **Start over** resets everything to the defaults. The light or dark theme is remembered separately and survives **Start over**.
+Inputs, fixed costs, scenarios and the comparison are saved in your browser's local storage and are there when you come back. They stay on that browser and device and are never sent anywhere. Clearing the browser's site data removes them, so [back up](#scenarios) scenarios you want to keep. **Start over** resets the inputs to the defaults and ends the comparison. Scenarios and the light or dark theme are stored separately and survive it.
 
 ---
 

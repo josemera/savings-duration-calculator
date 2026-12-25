@@ -97,6 +97,20 @@
   .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
   .plan-head h2 { font: 600 17px/1.3 var(--display); }
   .plan-head .btn, .sheet-verdict { display: none; }
+  .scenarios { padding: 0 20px 16px; }
+  .scenarios-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .scenarios-head h3 { font: 500 14px/1.3 var(--text); letter-spacing: 0; color: var(--ink-2); }
+  .scenarios .link { font-size: 13px; }
+  .scenarios .chips { max-height: 172px; margin: 6px -4px 4px; padding: 4px; overflow-y: auto; }
+  .scenario { position: relative; max-width: 100%; }
+  .scenario > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A dot rather than a word: the chips must not move while an input is being edited */
+  .scenario.edited::after { content: ''; position: absolute; top: -2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--mark); border: 2px solid var(--surface); }
+  .chip.add { border-style: dashed; color: var(--ink-2); }
+  .scenario-desc { display: none; white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 4px; }
+  .scenario-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+  .scenario-actions .btn + .btn { margin-left: -6px; }
+  .btn:disabled { opacity: .45; cursor: default; border-color: var(--control); }
   .row { border-top: 1px solid var(--line-2); }
   .row > summary {
     display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 20px; cursor: pointer; list-style: none;
@@ -231,7 +245,13 @@
   .fact dd { font: 600 19px/1.3 var(--display); letter-spacing: -.01em; margin-top: 2px; }
   .fact dd.fact-note { font: 400 12.5px/1.4 var(--text); letter-spacing: 0; color: var(--ink-3); margin-top: 1px; }
 
-  /* ── Comparison with a pinned plan ── */
+  /* ── Comparison with another plan ── */
+  .compare h3 { overflow-wrap: anywhere; }
+  .compare .btn, .compare th { max-width: 260px; }
+  .compare .btn span { overflow: hidden; text-overflow: ellipsis; }
+  .compare th { overflow: hidden; text-overflow: ellipsis; }
+  .compare-with { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+  .compare-with select { width: auto; max-width: 220px; height: 34px; font-size: 13px; color: var(--ink); text-overflow: ellipsis; }
   .compare-changes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .compare-changes span { background: var(--track); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; }
 
@@ -294,7 +314,16 @@
   .guardrail-pop .amounts span { text-align: right; }
   .guardrail-pop .amounts .label { text-align: left; color: var(--ink-2); }
   .guardrail-pop .amounts .head { color: var(--ink-3); font-size: 11.5px; }
-  .guardrail-pop p { color: var(--ink-2); margin-top: 4px; }
+  .guardrail-pop p { color: var(--ink-2); margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+  .guardrail-pop strong { overflow-wrap: anywhere; }
+
+  /* ── What just happened, with a way back ── */
+  .toast {
+    position: fixed; z-index: 70; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px);
+    display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-radius: 12px; background: var(--btn); color: var(--btn-ink); font-size: 14px; box-shadow: var(--shadow);
+  }
+  .toast span { min-width: 0; overflow-wrap: anywhere; }
+  .toast .link { flex: none; color: inherit; font-weight: 600; min-height: 28px; }
 
   /* ── How it works ── */
   dialog.how { width: min(660px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
@@ -306,7 +335,17 @@
   .how-body ul { margin: 0; padding-left: 18px; }
   .how-body li { margin: 4px 0; }
   .how-body b { color: var(--ink); font-weight: 600; }
-  .how-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 14px 28px 18px; background: var(--surface); }
+  .how-body label { display: block; margin: 14px 0 6px; font-weight: 500; font-size: 14px; }
+  .how-body input[type="text"], .how-body textarea { text-align: left; }
+  textarea {
+    display: block; width: 100%; min-height: 88px; padding: 9px 10px; border: 1px solid var(--control); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font: inherit; resize: vertical;
+  }
+  .how-body p + p { margin-top: 8px; }
+  .how-body p.warn { color: var(--bad); margin-top: 12px; }
+  .how-body .card-actions { margin: 16px 0 8px; }
+  dialog.how.small { width: min(460px, calc(100% - 24px)); }
+  .how-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 28px 18px; background: var(--surface); }
 
   /* ── Phone: the answer first, the plan in a sheet ── */
   .dock, .scrim, .narrow-only { display: none; }
@@ -348,6 +387,11 @@
     .plan-head .btn { display: inline-flex; }
     .sheet-verdict { display: block; color: var(--ink-2); font-size: 13px; font-weight: 400; }
     .row > summary, .row-body { padding-left: 16px; padding-right: 16px; }
+    .scenarios { padding: 14px 16px 16px; }
+    .compare th { max-width: 116px; }
+    .scenarios .chip { min-height: 40px; }
+    .scenarios .link { min-height: 40px; }
+    .toast { bottom: calc(82px + env(safe-area-inset-bottom)); }
     .scrim { position: fixed; inset: 0; z-index: 45; background: rgba(10, 14, 12, .5); }
     .scrim.open { display: block; }
     body.sheet-open { overflow: hidden; }
@@ -373,6 +417,8 @@
     .strip-axis span:nth-last-child(-n+8) { visibility: hidden; } /* no room left for a year there */
     .field { grid-template-columns: minmax(0, 1fr) 140px; }
   }
+  /* Nothing to hover with, or a sheet that covers it: show the loaded scenario's description in place */
+  @media (hover: none), (max-width: 920px) { .scenario-desc { display: block; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -398,6 +444,25 @@
         </div>
         <button type="button" class="btn primary" onclick="openPlan(false)">Done</button>
       </div>
+
+      <section class="scenarios" aria-labelledby="scenarios-title">
+        <div class="scenarios-head">
+          <h3 id="scenarios-title">Scenarios</h3>
+          <button type="button" class="link" onclick="openBackup()">Backup</button>
+        </div>
+        <div class="chips" id="scenario-chips"></div>
+        <p class="note" id="scenario-none">Save these inputs as a scenario, then switch between scenarios with one click.</p>
+        <div id="scenario-current" hidden>
+          <p class="note scenario-desc" id="scenario-desc"></p>
+          <p class="note" id="scenario-status"></p>
+          <div class="scenario-actions">
+            <button type="button" class="btn small" id="scenario-update" title="Save the inputs as they are now under this title" onclick="updateScenario()">Update</button>
+            <button type="button" class="btn small" id="scenario-revert" title="Go back to the inputs as they were saved" onclick="loadScenario(scenarioId)">Revert</button>
+            <button type="button" class="link" onclick="openScenario(scenarioId)">Edit details</button>
+            <button type="button" class="link" onclick="deleteScenario()">Delete</button>
+          </div>
+        </div>
+      </section>
 
       <details class="row" open>
         <summary><span class="row-title">Savings</span><span class="row-sum" id="sum-savings"></span></summary>
@@ -703,18 +768,18 @@
       <section class="card compare" id="compare" style="display:none;">
         <div class="card-head">
           <div>
-            <h3>Compared with your pinned plan</h3>
+            <h3 id="compare-title"></h3>
             <p class="card-sub">In <span id="compare-unit">today's dollars</span>, through the same markets</p>
           </div>
           <div class="card-actions">
-            <button type="button" class="btn small" title="End the comparison and restore the pinned inputs" onclick="restorePinned()">Go back to pinned</button>
-            <button type="button" class="btn small" title="End the comparison and keep the inputs as they are now" onclick="keepChanges()">Keep changes</button>
+            <button type="button" class="btn small" id="compare-switch" onclick="switchToBaseline()"><span></span></button>
+            <button type="button" class="btn small" title="Keep the inputs as they are now" onclick="compareWith('')">Stop comparing</button>
           </div>
         </div>
         <div class="compare-changes" id="compare-changes"></div>
         <div class="scroll">
           <table>
-            <thead><tr><th></th><th>Pinned</th><th>Now</th><th>Difference</th></tr></thead>
+            <thead><tr><th></th><th id="compare-name"></th><th>Now</th><th>Difference</th></tr></thead>
             <tbody id="compare-tbody"></tbody>
           </table>
         </div>
@@ -726,7 +791,7 @@
             <h3 id="chart-title">Balance</h3>
             <p class="card-sub" id="chart-unit"></p>
           </div>
-          <button type="button" class="btn small" id="pin-btn" title="Keep this plan on screen while you change the inputs" onclick="pinPlan()">Pin to compare</button>
+          <label class="compare-with">Compare with <select id="compare-with" onchange="compareWith(this.value)"></select></label>
         </div>
         <div class="chart-key" id="chart-key"></div>
         <div class="chart-area"><canvas id="chart" role="img" aria-label="Savings balance over the years of the plan"></canvas></div>
@@ -834,11 +899,44 @@
       <li>Taxes are not included.</li>
     </ul>
     <h3>Your data</h3>
-    <p>Everything is worked out in this browser and saved only here. Nothing is sent anywhere.</p>
+    <p>Everything is worked out in this browser and saved only here, scenarios included. Nothing is sent anywhere. Clearing the browser's site data deletes it, so use <b>Backup</b>, next to Scenarios, to keep a copy or move your scenarios to another device.</p>
   </div>
   <form method="dialog" class="how-foot"><button class="btn primary">Close</button></form>
 </dialog>
 
+<dialog class="how small" id="scenario-dialog" aria-labelledby="scenario-dialog-title">
+  <form method="dialog" onsubmit="submitScenario(event)">
+    <div class="how-body">
+      <h2 id="scenario-dialog-title"></h2>
+      <label for="scenario-name">Title</label>
+      <input type="text" id="scenario-name" maxlength="60" required autocomplete="off" placeholder="Retire at 62" oninput="this.setCustomValidity('')" />
+      <label for="scenario-text">Description <span class="muted">(optional)</span></label>
+      <textarea id="scenario-text" maxlength="500" placeholder="Work two more years, sell the house at 75"></textarea>
+      <p class="warn" id="scenario-error" role="alert" hidden></p>
+    </div>
+    <div class="how-foot">
+      <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+      <button class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="how small" id="backup-dialog" aria-labelledby="backup-title">
+  <div class="how-body">
+    <h2 id="backup-title">Back up your scenarios</h2>
+    <p>Scenarios are saved only in this browser and are lost if its site data is cleared. A backup file keeps a copy, and lets you open your scenarios on another device.</p>
+    <p>Loading a file adds its scenarios to the ones here. It never replaces any.</p>
+    <div class="card-actions">
+      <button type="button" class="btn" id="backup-save" onclick="exportScenarios()">Save to a file</button>
+      <button type="button" class="btn" onclick="document.getElementById('backup-file').click()">Load from a file</button>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden onchange="importScenarios(this)" />
+    </div>
+    <p class="warn" id="backup-error" role="alert" hidden></p>
+  </div>
+  <form method="dialog" class="how-foot"><button class="btn primary">Close</button></form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
 <div class="guardrail-pop" id="guardrail-pop" aria-hidden="true" hidden></div>
 
 <script>
@@ -887,9 +985,11 @@ let chartInstance = null;
 let scatterInstance = null;
 let pathSeed = 0;      // picks the random return path in Reshuffle and Monte Carlo
 let items = [];        // fixed costs, spending changes, income and one-time amounts
-let pinned = null;     // the plan being compared against: { inputs, items }
-let pinnedLine = null; // its balances, for the chart
-let pinnedSale = null; // its house sale, when the chart shows a single run
+let scenarios = [];    // saved plans: { id, name, note, savedAt, inputs, items }
+let scenarioId = null; // the one last loaded or saved, which the inputs may have moved away from since
+let baseline = null;   // what the plan is compared with: a scenario's { id }, or a copy of a plan, { inputs, items, scenario }
+let baselineLine = null; // its balances, for the chart
+let baselineSale = null; // its house sale, when the chart shows a single run
 let restoring = false; // true while saved inputs are put back, so that results are worked out only once
 
 // MC analysis state
@@ -901,7 +1001,7 @@ let btYear = null; // start year being inspected in Backtest mode; null = overvi
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 
-// The same seed always gives the same path, so a pinned plan can be run through identical markets
+// The same seed always gives the same path, so two plans can be run through identical markets
 function newSeed() { return Math.floor(Math.random() * 2 ** 32); }
 function seededRandom(seed) { // mulberry32
   return () => {
@@ -1126,7 +1226,7 @@ const STORAGE_KEY = 'savings-duration-calculator';
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode, horizon: MAX_YEARS, inputs: readInputs(), items, pinned }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode, horizon: MAX_YEARS, inputs: readInputs(), items, scenario: scenarioId, baseline }));
   } catch { /* storage is off or full: the app still works, it just won't remember */ }
 }
 
@@ -1137,19 +1237,288 @@ function loadState() {
 }
 
 function applyState(saved) {
-  items  = cleanItems(saved.items);
-  openItems.clear();
-  pinned = saved.pinned && saved.pinned.inputs ? { inputs: upgradeSaleDate(saved.pinned.inputs), items: cleanItems(saved.pinned.items) } : null;
-  applyInputs(upgradeSaleDate(saved.inputs));
-  renderItems();
+  const compared = saved.baseline || saved.pinned; // `pinned` was its name before there were scenarios
+  baseline = !compared ? null : compared.id ? { id: compared.id }
+    : compared.inputs ? { inputs: upgradeSaleDate(compared.inputs), items: cleanItems(compared.items), scenario: compared.scenario || null } : null;
+  showPlan(saved, saved.scenario);
   restoring = true; // setMode works out the results, once
   setHorizon([10, 15, 20, 25, 30, 40].includes(saved.horizon) ? saved.horizon : 30);
   restoring = false;
   setMode(['fixed', 'rand', 'mc', 'backtest'].includes(saved.mode) ? saved.mode : 'backtest');
 }
 
+// Puts a plan's inputs and items on the page, as the scenario they came from. The results are left to the caller.
+function showPlan(plan, scenario = null) {
+  items = cleanItems(plan.items);
+  openItems.clear();
+  scenarioId = scenario;
+  applyInputs(upgradeSaleDate(plan.inputs));
+  renderItems();
+}
+
 function startOver() {
-  if (confirm('Clear all inputs, including fixed costs and the pinned plan, and go back to the defaults?')) applyState({});
+  if (!confirm('Clear all inputs, including fixed costs and any comparison, and go back to the defaults? Your saved scenarios are kept.')) return;
+  hideToast();
+  applyState({});
+}
+
+// ─── Scenarios ───────────────────────────────────────────────────────────────
+
+const SCENARIOS_KEY = 'savings-duration-scenarios'; // kept apart from the plan, so Start over leaves them alone
+
+const byId = id => scenarios.find(s => s.id === id);
+const thisPlan = () => ({ inputs: readInputs(), items: cleanItems(items) });
+const dayText = time => new Date(time).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// Copies scenarios, dropping anything in saved data or a backup file that isn't usable
+function cleanScenarios(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter(s => s && /^\w{1,40}$/.test(s.id) && String(s.name || '').trim() && s.inputs && typeof s.inputs === 'object')
+    .map(s => ({
+      id: String(s.id), name: String(s.name).replace(/\s+/g, ' ').trim().slice(0, 60), note: String(s.note || '').trim().slice(0, 500),
+      savedAt: s.savedAt > 0 && s.savedAt < 8e15 ? Number(s.savedAt) : Date.now(),
+      inputs: Object.fromEntries(PLAN_INPUTS.filter(id => ['string', 'number', 'boolean'].includes(typeof s.inputs[id])).map(id => [id, s.inputs[id]])),
+      items: cleanItems(s.items),
+    }));
+}
+
+function readScenarios() {
+  try { return cleanScenarios(JSON.parse(localStorage.getItem(SCENARIOS_KEY))); } catch { return []; }
+}
+
+// Applies a change to the scenarios as they are stored now, which another tab may have added to.
+// False when the browser won't store them; nothing changes then.
+function changeScenarios(change) {
+  const next = change(readScenarios());
+  try { localStorage.setItem(SCENARIOS_KEY, JSON.stringify(next)); } catch { return false; }
+  scenarios = next;
+  return true;
+}
+const NOT_SAVED = "This browser isn't letting the page save, so nothing was changed.";
+
+// The same text for plans with the same values, however these are written: 500000 and "500,000.00" are one amount
+function planKey({ inputs, items: list }) {
+  const all = { ...defaultInputs(), ...inputs };
+  return JSON.stringify([PLAN_INPUTS.map(id => {
+    const el = document.getElementById(id);
+    if (el.type === 'checkbox') return all[id] === true;
+    const isNumber = 'money' in el.dataset || el.type === 'range' || el.type === 'number';
+    return isNumber ? Math.round(parseFloat(rawNumber(all[id])) * 100) || 0 : String(all[id]);
+  }), cleanItems(list)]);
+}
+
+function isEdited() { return !!byId(scenarioId) && planKey(thisPlan()) !== planKey(byId(scenarioId)); }
+
+// Whether switching away would lose inputs that are saved nowhere
+function hasUnsaved() {
+  const now = planKey(thisPlan());
+  return now !== planKey({ inputs: {} }) && !scenarios.some(s => planKey(s) === now);
+}
+
+function renderScenarios() {
+  const current = byId(scenarioId), edited = isEdited();
+  setHtml('scenario-chips', scenarios.map(s => {
+    const on = s === current, popup = `<strong>${escapeHtml(s.name)}</strong>${s.note ? `<p>${escapeHtml(s.note)}</p>` : ''}<p class="muted">Saved ${dayText(s.savedAt)}</p>`;
+    return `<button type="button" class="chip scenario${on ? ' active' : ''}${on && edited ? ' edited' : ''}" data-id="${s.id}" aria-pressed="${on}" ` +
+      `aria-label="${escapeHtml(`${s.name}${on && edited ? ', edited' : ''}${s.note ? `. ${s.note}` : ''}`)}" data-popup="${escapeHtml(popup)}"><span>${escapeHtml(s.name)}</span></button>`;
+  }).join('') + '<button type="button" class="chip add" onclick="openScenario()">+ Save as new</button>');
+  document.getElementById('scenario-none').hidden = scenarios.length > 0;
+  document.getElementById('scenario-current').hidden = !current;
+  document.getElementById('scenario-update').disabled = document.getElementById('scenario-revert').disabled = !edited;
+  if (current) {
+    document.getElementById('scenario-desc').textContent = current.note;
+    document.getElementById('scenario-desc').hidden = !current.note;
+    document.getElementById('scenario-status').textContent = edited ? `Edited since it was saved on ${dayText(current.savedAt)}` : `Saved ${dayText(current.savedAt)}`;
+  }
+
+  const option = (value, text) => `<option value="${value}">${escapeHtml(text)}</option>`;
+  setHtml('compare-with', option('', 'Nothing') + option('now', 'This plan as it is now') +
+    (baseline && !baseline.id ? option('before', 'The plan before your changes') : '') +
+    (scenarios.length ? `<optgroup label="Scenarios">${scenarios.map(s => option(s.id, s.name)).join('')}</optgroup>` : ''));
+  document.getElementById('compare-with').value = !baselinePlan() ? '' : baseline.id || 'before';
+}
+
+// Redraws only what changed, so that a button keeps the focus and an open menu stays open
+function setHtml(id, html) {
+  const el = document.getElementById(id);
+  if (el.drawn === html) return;
+  const focused = el.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  el.innerHTML = el.drawn = html;
+  hideGuardrailPopup();
+  if (focused) el.querySelector(`[data-id="${focused}"]`)?.focus();
+}
+
+// Swaps the plan on the page for another one. Inputs that were saved nowhere can be brought back.
+function switchPlan(plan, scenario, message, compared = baseline) {
+  const before = thisPlan(), from = scenarioId, comparedBefore = baseline, unsaved = hasUnsaved();
+  hideToast();
+  const show = (p, id, against) => { baseline = against; showPlan(p, id); onInputChange(); };
+  show(plan, scenario, compared);
+  if (unsaved) showToast(message, () => show(before, from, compared === comparedBefore ? baseline : comparedBefore));
+}
+
+function loadScenario(id) {
+  const s = byId(id);
+  if (!s || (id === scenarioId && !isEdited())) return;
+  switchPlan(s, id, id === scenarioId ? `Went back to ${s.name} as saved.` : `Switched to ${s.name}. Your edits weren't saved.`);
+}
+
+function updateScenario() {
+  const old = byId(scenarioId);
+  if (!old) return;
+  const put = s => changeScenarios(list => list.map(other => other.id === s.id ? s : other));
+  if (!put({ ...old, ...thisPlan(), savedAt: Date.now() })) return showToast(NOT_SAVED);
+  calculate();
+  showToast(`Updated ${old.name}.`, () => { put(old); calculate(); });
+}
+
+function deleteScenario() {
+  const id = scenarioId, old = byId(id), at = scenarios.indexOf(old), compared = baseline;
+  if (!old) return;
+  if (!changeScenarios(list => list.filter(s => s.id !== id))) return showToast(NOT_SAVED);
+  scenarioId = null;
+  if (compared && compared.id === id) baseline = null;
+  calculate();
+  showToast(`Deleted ${old.name}. The inputs are still here.`, () => {
+    changeScenarios(list => list.toSpliced(at, 0, old));
+    scenarioId ??= id;
+    baseline ??= compared;
+    calculate();
+  });
+}
+
+let editingId = null; // the scenario whose details the dialog changes; null when it saves a new one
+
+function openScenario(id = null) {
+  const s = byId(id);
+  editingId = s ? id : null;
+  document.getElementById('scenario-dialog-title').textContent = s ? 'Edit details' : 'Save as a new scenario';
+  document.getElementById('scenario-name').value = s ? s.name : '';
+  document.getElementById('scenario-name').setCustomValidity('');
+  document.getElementById('scenario-text').value = s ? s.note : '';
+  document.getElementById('scenario-error').hidden = true;
+  document.getElementById('scenario-dialog').showModal();
+}
+
+function submitScenario(event) {
+  event.preventDefault();
+  const field = document.getElementById('scenario-name'), name = field.value.replace(/\s+/g, ' ').trim();
+  const note = document.getElementById('scenario-text').value.trim();
+  const problem = !name ? 'Enter a title.'
+    : scenarios.some(s => s.id !== editingId && s.name.toLowerCase() === name.toLowerCase()) ? 'You already have a scenario with this title.' : '';
+  field.setCustomValidity(problem);
+  if (problem) return field.reportValidity();
+
+  const id = editingId || newId();
+  const saved = changeScenarios(list => editingId ? list.map(s => s.id === id ? { ...s, name, note } : s)
+    : [...list, { id, name, note, savedAt: Date.now(), ...thisPlan() }]);
+  if (!saved) {
+    document.getElementById('scenario-error').textContent = NOT_SAVED;
+    document.getElementById('scenario-error').hidden = false;
+    return;
+  }
+  scenarioId = id;
+  document.getElementById('scenario-dialog').close();
+  calculate();
+}
+
+// ── Backup files ──
+
+function openBackup() {
+  document.getElementById('backup-save').disabled = !scenarios.length;
+  document.getElementById('backup-error').hidden = true;
+  document.getElementById('backup-dialog').showModal();
+}
+
+function exportScenarios() {
+  const data = { app: STORAGE_KEY, version: 1, scenarios };
+  const link = document.createElement('a'), now = new Date();
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  link.download = `savings-scenarios-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+// Adds a file's scenarios to the ones here. One that differs from its namesake or its older self comes in as a copy.
+async function importScenarios(input) {
+  const error = document.getElementById('backup-error'), fail = text => { error.textContent = text; error.hidden = false; };
+  let found = [];
+  error.hidden = true;
+  try {
+    const data = JSON.parse(await input.files[0].text());
+    if (data.app === STORAGE_KEY) found = cleanScenarios(data.scenarios);
+  } catch { /* not a backup: said below */ }
+  input.value = ''; // so the same file can be picked again
+  if (!found.length) return fail("That file has no scenarios from this calculator in it.");
+
+  const added = [];
+  const saved = changeScenarios(list => {
+    found.forEach(s => {
+      const own = name => name === s.name || name.startsWith(`${s.name} (from backup`);
+      if (list.some(o => own(o.name) && o.note === s.note && planKey(o) === planKey(s))) return;
+      const taken = name => list.some(o => o.name.toLowerCase() === name.toLowerCase());
+      let name = s.name;
+      for (let n = 1; taken(name); n++) name = `${s.name} (from backup${n > 1 ? ` ${n}` : ''})`;
+      const id = list.some(o => o.id === s.id) ? newId() : s.id;
+      added.push(id);
+      list = [...list, { ...s, id, name }];
+    });
+    return list;
+  });
+  if (!saved) return fail(NOT_SAVED);
+  document.getElementById('backup-dialog').close();
+  calculate();
+  const count = n => `${n} scenario${n === 1 ? '' : 's'}`, same = found.length - added.length;
+  if (!added.length) return showToast('Everything in that file is already here.');
+  showToast(`Added ${count(added.length)}.${same ? ` ${same} already here.` : ''}`, () => {
+    changeScenarios(list => list.filter(s => !added.includes(s.id)));
+    calculate();
+  });
+}
+
+// ── The message at the bottom ──
+
+let toastTimer = 0;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  document.getElementById('toast').hidden = true;
+}
+
+function showToast(text, undo = null) {
+  const toast = document.getElementById('toast'), words = document.createElement('span');
+  words.textContent = text;
+  toast.replaceChildren(words);
+  if (undo) {
+    const button = document.createElement('button');
+    Object.assign(button, { type: 'button', className: 'link', textContent: 'Undo', onclick: () => { hideToast(); undo(); } });
+    toast.append(button);
+  }
+  toast.hidden = false;
+  const wait = () => { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 9000); };
+  toast.onpointerenter = toast.onfocusin = () => clearTimeout(toastTimer); // no vanishing under the pointer
+  toast.onpointerleave = toast.onfocusout = wait;
+  wait();
+}
+
+function initScenarios() {
+  scenarios = readScenarios();
+  const chips = document.getElementById('scenario-chips');
+  const onChip = act => e => { const chip = e.target.closest('.scenario'); if (chip) act(chip, e); };
+  chips.addEventListener('click', onChip(chip => loadScenario(chip.dataset.id)));
+  // Only a mouse hovers: on a touch screen the description is under the chips instead
+  chips.addEventListener('pointerover', onChip((chip, e) => { if (e.pointerType === 'mouse') showPopup(chip, 'left'); }));
+  chips.addEventListener('focusin', onChip(chip => { if (chip.matches(':focus-visible')) showPopup(chip, 'left'); }));
+  ['pointerout', 'focusout'].forEach(type => chips.addEventListener(type, onChip(hideGuardrailPopup)));
+
+  // Scenarios saved in another tab show up here. This tab's own inputs aren't stored again: the other tab is the one in use.
+  window.addEventListener('storage', e => {
+    if (e.key !== SCENARIOS_KEY && e.key !== null) return;
+    scenarios = readScenarios();
+    renderScenarios();
+    if (baseline && baseline.id) showResults(currentPlan());
+  });
 }
 
 // ─── Fixed costs & changes ───────────────────────────────────────────────────
@@ -1202,8 +1571,7 @@ function buildSchedule(list) {
 }
 
 function addItem(kind) {
-  const all  = [...items, ...(pinned ? pinned.items : [])]; // ids tie an item to its pinned version
-  const id   = Math.max(0, ...all.map(i => i.id)) + 1;
+  const id   = Math.floor(Math.random() * 2 ** 48); // ids tie an item to its versions in other scenarios, so none may repeat, even across devices
   const from = kind === 'once' ? { year: new Date().getFullYear() + 1, month: 0 } : null;
   openItems.add(id);
   items.push({ id, kind, name: '', amount: 0, from, until: null, rises: false, incoming: false });
@@ -1513,28 +1881,24 @@ function homeSales(runs, years) {
   return { sold: sold.length, typical: sold.length ? Math.round(percentile(sold, 50)) : null };
 }
 
-// ─── Comparing with a pinned plan ────────────────────────────────────────────
+// ─── Comparing with another plan ─────────────────────────────────────────────
 
-function pinPlan() {
-  pinned = { inputs: readInputs(), items: cleanItems(items) };
-  refreshComparison();
+// The plan being compared with, or null. A scenario is looked up each time, so an update to it counts at once.
+function baselinePlan() {
+  if (!baseline || !baseline.id) return baseline;
+  return byId(baseline.id) || null;
 }
 
-// Both of these end the comparison: one with the edited inputs, the other with the pinned ones
-function keepChanges() {
-  pinned = null;
-  refreshComparison();
+function compareWith(choice) {
+  if (choice === 'before') return;
+  baseline = choice === '' ? null : choice === 'now' ? { ...thisPlan(), scenario: scenarioId } : { id: choice };
+  calculate();
 }
 
-function refreshComparison() { calculate(); }
-
-function restorePinned() {
-  const { inputs, items: pinnedItems } = pinned;
-  pinned = null;
-  items = cleanItems(pinnedItems);
-  applyInputs(inputs);
-  renderItems();
-  onInputChange();
+function switchToBaseline() {
+  const plan = baselinePlan();
+  if (!plan) return;
+  switchPlan(plan, baseline.id || plan.scenario, baseline.id ? `Switched to ${plan.name}. Your edits weren't saved.` : 'Went back to the plan before your changes.', null);
 }
 
 function itemSummary(item) {
@@ -1570,15 +1934,24 @@ function planFacts(p) {
   ];
 }
 
+function baselineName() { return baseline.id ? baselinePlan().name : 'Before'; }
+
 function planChanges(before, now) {
   const old = planFacts(before);
   const changes = planFacts(now).flatMap(([label, text], i) => text === old[i][1] || !text || !old[i][1] ? [] : [`${label}: ${old[i][1]} → ${text}`]);
-  pinned.items.forEach(was => {
-    const is = items.find(i => i.id === was.id);
+  // Scenarios made separately share no ids, so what is left over is matched by name
+  const name = i => i.name.trim().toLowerCase(), left = [...items], pairs = new Map();
+  [(was, is) => is.id === was.id, (was, is) => name(is) !== '' && name(is) === name(was)].forEach(same =>
+    baselinePlan().items.filter(was => !pairs.has(was)).forEach(was => {
+      const at = left.findIndex(is => is.kind === was.kind && same(was, is));
+      if (at >= 0) pairs.set(was, left.splice(at, 1)[0]);
+    }));
+  baselinePlan().items.forEach(was => {
+    const is = pairs.get(was);
     if (!is) changes.push(`Removed: ${itemSummary(was)}`);
     else if (itemSummary(is) !== itemSummary(was)) changes.push(`${itemSummary(was)} → ${itemSummary(is)}`);
   });
-  items.filter(i => !pinned.items.some(was => was.id === i.id)).forEach(i => changes.push(`Added: ${itemSummary(i)}`));
+  left.forEach(i => changes.push(`Added: ${itemSummary(i)}`));
   return changes;
 }
 
@@ -1602,26 +1975,32 @@ function planResults(plan, runs, many, years) {
   };
 }
 
-// Runs the pinned plan through the same markets as the runs on screen, and shows both side by side
-function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YEARS } = {}) {
-  document.getElementById('compare').style.display = pinned ? '' : 'none';
-  document.getElementById('pin-btn').style.display = pinned ? 'none' : '';
-  pinnedLine = pinnedSale = null;
-  if (!pinned) return;
+// Runs the other plan through the same markets as the runs on screen, and shows both side by side
+function showComparison(plan, runs, runOther, { many = false, years = MAX_YEARS } = {}) {
+  const compared = baselinePlan();
+  document.getElementById('compare').style.display = compared ? '' : 'none';
+  baselineLine = baselineSale = null;
+  if (!compared) return;
 
+  const own = baseline.id && baseline.id === scenarioId; // a scenario against its own edits
+  document.getElementById('compare-title').textContent = !baseline.id ? 'Compared with the plan before your changes' : `Compared with ${compared.name}${own ? ' as saved' : ''}`;
+  document.getElementById('compare-name').textContent = document.getElementById('compare-name').title = baselineName();
+  const switcher = document.getElementById('compare-switch');
+  switcher.firstChild.textContent = !baseline.id ? 'Go back to it' : own ? 'Go back to saved' : `Switch to ${compared.name}`;
+  switcher.title = `${switcher.textContent} and end the comparison`;
   document.getElementById('compare-unit').textContent = `${!many && runs[0].startYear || "today's"} dollars`;
-  const pinnedPlan = buildPlan(pinned.inputs, pinned.items);
-  if (pinnedPlan.home && pinnedPlan.home.zip) loadLocalPrices();
+  const otherPlan = buildPlan({ ...defaultInputs(), ...compared.inputs }, compared.items);
+  if (otherPlan.home && otherPlan.home.zip) loadLocalPrices();
   // A house only one of the plans uses still exists in the other, so there it counts as never sold
   const keeping = (p, other) => p.home || !other.home ? p : { ...p, keptHome: other.home };
-  const pinnedRuns = runPinned(keeping(pinnedPlan, plan));
-  const anyHome = plan.home || pinnedPlan.home;
-  if (anyHome && !plan.home) runs = runPinned(keeping(plan, pinnedPlan));
-  pinnedLine = Array.from({ length: years + 1 }, (_, y) =>
-    many ? Math.round(percentile(pinnedRuns.map(r => r.balData[y]), 50)) : pinnedRuns[0].balData[y]);
+  const otherRuns = runOther(keeping(otherPlan, plan));
+  const anyHome = plan.home || otherPlan.home;
+  if (anyHome && !plan.home) runs = runOther(keeping(plan, otherPlan));
+  baselineLine = Array.from({ length: years + 1 }, (_, y) =>
+    many ? Math.round(percentile(otherRuns.map(r => r.balData[y]), 50)) : otherRuns[0].balData[y]);
 
-  pinnedSale = many ? null : pinnedRuns[0].homeSale;
-  const was = planResults(pinnedPlan, pinnedRuns, many, years), now = planResults(plan, runs, many, years);
+  baselineSale = many ? null : otherRuns[0].homeSale;
+  const was = planResults(otherPlan, otherRuns, many, years), now = planResults(plan, runs, many, years);
   const signed = (n, text) => n === 0 ? '<span class="muted">same</span>'
     : `<span class="${n > 0 ? 'up' : 'down'}">${n > 0 ? '+' : '−'}${text(Math.abs(n))}</span>`;
   // `plain` leaves out the two colors, for amounts that say little on their own once the plans' housing differs
@@ -1639,8 +2018,8 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
     : now.firstOut === null ? '<span class="up">better</span>'
     : was.firstOut === null ? '<span class="down">worse</span>'
     : signed(now.firstOut - was.firstOut, yearCount);
-  const usesGuardrails = plan.guardrailsOn || pinnedPlan.guardrailsOn, anyFixed = plan.hasFixed || pinnedPlan.hasFixed;
-  const housingDiffers = JSON.stringify(plan.home) !== JSON.stringify(pinnedPlan.home);
+  const usesGuardrails = plan.guardrailsOn || otherPlan.guardrailsOn, anyFixed = plan.hasFixed || otherPlan.hasFixed;
+  const housingDiffers = JSON.stringify(plan.home) !== JSON.stringify(otherPlan.home);
   const house = (p, r) => !p.home ? 'Never sold' : !r.house.sold ? 'Not sold' : many
     ? `Sold in ${mode === 'backtest' ? `${r.house.sold} of ${r.total}` : `${Math.round(r.house.sold / r.total * 100)}%`}` : `Sold in yr ${r.house.typical}`;
   const table = [
@@ -1649,7 +2028,7 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
     money(`${many ? 'Median final balance' : soFar ? `Balance after ${yearCount(years)}` : 'Final balance'}${anyHome ? ', savings only' : ''}`, 'final', '', housingDiffers),
     ...(many ? [money(`Weak-case final balance (10th percentile)${anyHome ? ', savings only' : ''}`, 'weak', '', housingDiffers)] : []),
     ...(anyHome ? [
-      ['House', house(pinnedPlan, was), house(plan, now), ''],
+      ['House', house(otherPlan, was), house(plan, now), ''],
       money(`${many ? 'Median house' : 'House'} value, if sold ${soFar ? 'now' : 'then'}`, 'home', '', true),
       money(`<strong>${many ? 'Median savings' : 'Savings'} plus house</strong>`, 'withHome'),
       ...(many ? [money('<strong>Weak-case savings plus house</strong>', 'weakWithHome')] : []),
@@ -1659,10 +2038,10 @@ function compareWithPinned(plan, runs, runPinned, { many = false, years = MAX_YE
   ];
   document.getElementById('compare-tbody').innerHTML = table.map(cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
-  const changes = planChanges(pinnedPlan, plan);
+  const changes = planChanges(otherPlan, plan);
   document.getElementById('compare-changes').innerHTML = changes.length
     ? changes.map(c => `<span>${escapeHtml(c)}</span>`).join('')
-    : '<p class="note">Nothing has changed yet. Edit any input to see the difference here and on the chart.</p>';
+    : '<p class="note">Both plans are the same here. Edit any input or load another scenario to see the difference here and on the chart.</p>';
 }
 
 // ─── Input / mode handlers ───────────────────────────────────────────────────
@@ -1971,6 +2350,7 @@ const lastsHorizon = r => !r.depleted || r.depletedYear > MAX_YEARS;
 function calculate(wait = false) {
   if (restoring) return;
   saveState();
+  renderScenarios();
   const plan = currentPlan();
   showRaiseLimit(plan);
   showItemNotes(plan);
@@ -2133,7 +2513,7 @@ function showFixedRate(plan) {
     room: `At ${fmtD(safe)} a month${onTop} it would still last ${MAX_YEARS} years, ending with nothing.`,
   })]);
 
-  compareWithPinned(plan, [run], p => [runPath(p, pathSeed)]);
+  showComparison(plan, [run], p => [runPath(p, pathSeed)]);
   drawBalanceChart(plan, { run: { data: run.balData, label: 'Balance', depleted, sale: run.homeSale,
     titles: run.balData.map((_, y) => yearTitle(y, yearRows[y - 1])) } });
   buildYearTable(yearRows, plan, inflationRate > 0 ? 'Spending and Social Security rise with inflation each year' : '');
@@ -2376,7 +2756,7 @@ function runBacktest(plan) {
     }
     showFixes(failed.length ? 'What would have made it last every time' : 'Room to spare', fixes);
 
-    compareWithPinned(plan, mcRuns, backtestRuns, { many: true });
+    showComparison(plan, mcRuns, backtestRuns, { many: true });
     drawBalanceChart(plan, { band: bandOf(mcRuns) });
   } else {
     const rows    = run.yearRows;
@@ -2406,7 +2786,7 @@ function runBacktest(plan) {
     });
     showFixes('', []);
 
-    compareWithPinned(plan, [run], p => [backtestRun(p, start, run.years)], { years: run.years });
+    showComparison(plan, [run], p => [backtestRun(p, start, run.years)], { years: run.years });
     // A newer start's line stops where the data does
     drawBalanceChart(plan, { band: bandOf(mcRuns), run: { data: run.balData, label: `${run.startYear} start`, depleted: run.depleted, sale: run.homeSale,
       nominalData: run.nominalData, startYear: run.startYear, titles: Array.from({ length: MAX_YEARS + 1 }, (_, y) => yearTitle(y)) } });
@@ -2430,7 +2810,7 @@ function runAnalysis(plan) {
 }
 
 function compareAnalysis(plan) {
-  compareWithPinned(plan, mcRuns, p => mcRuns.map(r => runPath(p, r.seed, FULL_YEARS)), { many: true });
+  showComparison(plan, mcRuns, p => mcRuns.map(r => runPath(p, r.seed, FULL_YEARS)), { many: true });
 }
 
 // A share of the runs as a percentage that never rounds "nearly all" up to 100% or "hardly any" down to 0%
@@ -2535,7 +2915,7 @@ function showRun(plan) {
   });
   showFixes('', []);
 
-  compareWithPinned(plan, [run], p => [runPath(p, pathSeed)]);
+  showComparison(plan, [run], p => [runPath(p, pathSeed)]);
   drawBalanceChart(plan, { band: bandOf(mcRuns), run: { data: run.balData.slice(0, MAX_YEARS + 1), label: `Run ${runIdx + 1}`, depleted: out, sale: run.homeSale,
     nominalData: run.nominalData, titles: Array.from({ length: MAX_YEARS + 1 }, (_, y) => yearTitle(y, run.yearRows[y - 1])) } });
   drawScatter(activeScatterTab);
@@ -2574,6 +2954,13 @@ function tooltipStyle(c) {
     titleFont: { weight: '600' } };
 }
 
+// Cuts a scenario's title short where the chart has no room for all of it
+function fitText(ctx, text, width) {
+  if (ctx.measureText(text).width <= width) return text;
+  while (text && ctx.measureText(`${text}…`).width > width) text = text.slice(0, -1);
+  return `${text.trimEnd()}…`;
+}
+
 // What Chart.js has no setting for: a dashed line where Social Security starts, and each line's name and last value at its end
 if (window.Chart) {
   Chart.defaults.font.family = CHART_FONT;
@@ -2607,7 +2994,7 @@ if (window.Chart) {
         }
         ctx.textAlign = 'left';
         ends.forEach(e => {
-          ctx.font = `500 11.5px ${CHART_FONT}`; ctx.fillStyle = c.ink2; ctx.fillText(e.name, e.x + 10, e.y);
+          ctx.font = `500 11.5px ${CHART_FONT}`; ctx.fillStyle = c.ink2; ctx.fillText(fitText(ctx, e.name, chart.width - e.x - 12), e.x + 10, e.y);
           ctx.font = `600 12.5px ${CHART_FONT}`; ctx.fillStyle = c.ink;  ctx.fillText(e.value, e.x + 10, e.y + 14);
         });
       }
@@ -2645,14 +3032,14 @@ function drawBalanceChart(plan, { band = null, run = null }) {
       { ...line, kind: 'band', rank: 4, label: 'Worst 1 in 10', endLabel: run ? '' : 'Worst 1 in 10', data: band.low, borderColor: edge, borderWidth: 1 });
     key.push([run ? 'dashed' : 'line', c.good, 'Typical'], ['band', c.good, `Middle 8 in 10 ${mode === 'backtest' ? 'retirements' : 'runs'}`]);
   }
-  if (pinnedLine) {
-    const label = band && !run ? 'Pinned plan, typical' : 'Pinned plan';
-    datasets.push({ ...line, kind: 'pinned', rank: 3, label, endLabel: 'Pinned plan', data: pinnedLine, borderColor: c.ink2, borderWidth: 2, borderDash: [2, 4],
-      ...salePoints(pinnedSale, c.ink2, c.mark) });
+  if (baselineLine) {
+    const name = baselineName(), label = band && !run ? `${name}, typical` : name;
+    datasets.push({ ...line, kind: 'baseline', rank: 3, label, endLabel: name, data: baselineLine, borderColor: c.ink2, borderWidth: 2, borderDash: [2, 4],
+      ...salePoints(baselineSale, c.ink2, c.mark) });
     key.push(['dotted', c.ink2, label]);
   }
   const sold = sale => sale && sale.year <= MAX_YEARS;
-  if ((run && sold(run.sale)) || sold(pinnedSale)) key.push(['diamond', c.mark, 'House sold']);
+  if ((run && sold(run.sale)) || sold(baselineSale)) key.push(['diamond', c.mark, 'House sold']);
   const markers = plan.ssAmount > 0 && plan.ssDelay > 0 && plan.ssDelay < MAX_YEARS * 12 ? [{ at: plan.ssDelay / 12, text: 'Social Security starts' }] : [];
 
   const unit = mode === 'backtest' && run ? `In ${run.startYear} dollars, as if the plan began then`
@@ -2662,7 +3049,7 @@ function drawBalanceChart(plan, { band = null, run = null }) {
   document.getElementById('chart-unit').textContent = unit;
   document.getElementById('chart-unit').hidden = !unit;
   document.getElementById('chart-key').innerHTML = key.length < 2 ? ''
-    : key.map(([shape, color, text]) => `<span><i class="${shape}" style="--key:${color}"></i>${text}</span>`).join('');
+    : key.map(([shape, color, text]) => `<span><i class="${shape}" style="--key:${color}"></i>${escapeHtml(text)}</span>`).join('');
   if (!window.Chart) return;
 
   const canvas = document.getElementById('chart'), step = MAX_YEARS <= 10 ? 2 : 5;
@@ -2702,8 +3089,8 @@ function balanceLines(point, plan, run) {
   if (dataset.kind === 'band') return ` ${dataset.label}: ${fmtD(y)}`;
   const startYear = run && run.startYear, nominal = run && run.nominalData;
   const unit = startYear ? `in ${startYear} dollars` : usesHistory() || plan.inflationRate > 0 ? "in today's $" : '';
-  if (dataset.kind === 'pinned') {
-    return [` ${dataset.label}: ${fmtD(y)}`, ...(pinnedSale && i === pinnedSale.year ? saleLines(pinnedSale, unit, 'Pinned house sale') : [])];
+  if (dataset.kind === 'baseline') {
+    return [` ${dataset.label}: ${fmtD(y)}`, ...(baselineSale && i === baselineSale.year ? saleLines(baselineSale, unit, `${baselineName()}: house sale`) : [])];
   }
   const sale = run.sale && i === run.sale.year ? saleLines(run.sale, unit) : [];
   if (startYear) {
@@ -3016,14 +3403,15 @@ function withdrawalCell(row, prevRow, withInflation) {
 
 function hideGuardrailPopup() { document.getElementById('guardrail-pop').hidden = true; }
 
-function showGuardrailPopup(mark) {
+// A popup under `mark`, holding its data-popup and lined up with its left or right edge
+function showPopup(mark, side) {
   const pop = document.getElementById('guardrail-pop');
   pop.innerHTML = mark.dataset.popup;
   pop.hidden = false;
   const at = mark.getBoundingClientRect(), gap = 6, edge = 8;
   const below = at.bottom + gap;
   pop.style.top  = `${below + pop.offsetHeight + edge > window.innerHeight ? Math.max(edge, at.top - gap - pop.offsetHeight) : below}px`;
-  pop.style.left = `${Math.min(Math.max(edge, at.right - pop.offsetWidth), document.documentElement.clientWidth - pop.offsetWidth - edge)}px`;
+  pop.style.left = `${Math.min(Math.max(edge, side === 'left' ? at.left : at.right - pop.offsetWidth), document.documentElement.clientWidth - pop.offsetWidth - edge)}px`;
 }
 
 function initGuardrailPopup() {
@@ -3032,7 +3420,7 @@ function initGuardrailPopup() {
     const mark = e.target.closest('.guardrail-mark');
     if (mark) show(mark);
   };
-  ['mouseover', 'focusin', 'click'].forEach(type => body.addEventListener(type, onMark(showGuardrailPopup)));
+  ['mouseover', 'focusin', 'click'].forEach(type => body.addEventListener(type, onMark(mark => showPopup(mark, 'right'))));
   ['mouseout', 'focusout'].forEach(type => body.addEventListener(type, onMark(hideGuardrailPopup)));
   window.addEventListener('scroll', hideGuardrailPopup, true); // the popup is fixed, so it would drift off its row
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hideGuardrailPopup(); });
@@ -3156,6 +3544,7 @@ function initPage() {
 showHistoryRange();
 initGuardrailPopup();
 initItems();
+initScenarios();
 initPage();
 loadState();
 </script>
